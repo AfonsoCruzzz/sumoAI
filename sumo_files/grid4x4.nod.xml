@@ -1,0 +1,25 @@
+<nodes>
+  <!-- Linha de cima (y = 300) -->
+  <node id="n00" x="0"   y="300" type="priority"/>
+  <node id="n01" x="100" y="300" type="traffic_light"/>
+  <node id="n02" x="200" y="300" type="traffic_light"/>
+  <node id="n03" x="300" y="300" type="priority"/>
+
+  <!-- Segunda linha (y = 200) -->
+  <node id="n10" x="0"   y="200" type="traffic_light"/>
+  <node id="n11" x="100" y="200" type="traffic_light"/>
+  <node id="n12" x="200" y="200" type="traffic_light"/>
+  <node id="n13" x="300" y="200" type="traffic_light"/>
+
+  <!-- Terceira linha (y = 100) -->
+  <node id="n20" x="0"   y="100" type="traffic_light"/>
+  <node id="n21" x="100" y="100" type="traffic_light"/>
+  <node id="n22" x="200" y="100" type="traffic_light"/>
+  <node id="n23" x="300" y="100" type="traffic_light"/>
+
+  <!-- Linha de baixo (y = 0) -->
+  <node id="n30" x="0"   y="0"   type="priority"/>
+  <node id="n31" x="100" y="0"   type="traffic_light"/>
+  <node id="n32" x="200" y="0"   type="traffic_light"/>
+  <node id="n33" x="300" y="0"   type="priority"/>
+</nodes>

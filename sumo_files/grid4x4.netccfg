@@ -1,0 +1,13 @@
+<configuration>
+    <input>
+        <node-files value="grid4x4.nod.xml"/>
+        <edge-files value="grid4x4.edg.xml"/>
+    </input>
+    <output>
+        <net-file value="grid4x4.net.xml"/>
+    </output>
+    <processing>
+        <!-- impede U-turns (meia volta) automáticos -->
+        <no-turnarounds value="true"/>
+    </processing>
+</configuration>

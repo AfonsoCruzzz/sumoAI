@@ -1,0 +1,21 @@
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Configs locais
+*.log
+*.sqlite3
+
+# VS Code
+.vscode/
+
+# Outros
+.DS_Store
+Thumbs.db
