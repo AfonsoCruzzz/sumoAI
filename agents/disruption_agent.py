@@ -152,7 +152,10 @@ class DisruptionAgent(agent.Agent):
                             y_batch.append(wt)
                         self.agent.edge_stats[edge_id] = n
                     if X_batch:
-                        self.agent.model.partial_fit(np.array(X_batch), np.array(y_batch))
+                        X_arr = np.clip(np.array(X_batch, dtype=float), 0.0, 200.0)
+                        y_arr = np.clip(np.array(y_batch, dtype=float), 0.0, 600.0)
+                        if np.all(np.isfinite(X_arr)) and np.all(np.isfinite(y_arr)):
+                            self.agent.model.partial_fit(X_arr, y_arr)
 
                     # B. ANÁLISE E CUSTOS GLOBAIS
                     high_congestion_edges = []
@@ -165,12 +168,17 @@ class DisruptionAgent(agent.Agent):
                             if edge in self.agent.protected_edges: continue
                             
                             n_cars = self.agent.edge_stats.get(edge, 0)
-                            ml_pred = self.agent.model.predict([[n_cars]])[0]
-                            if ml_pred < 0: ml_pred = 0
+                            ml_pred = float(self.agent.model.predict([[n_cars]])[0])
+                            if not np.isfinite(ml_pred):
+                                ml_pred = 0.0
+                            ml_pred = float(np.clip(ml_pred, 0.0, 600.0))
                             if ml_pred > max_pred_wait: max_pred_wait = ml_pred
                             
                             # --- CUSTO VIRTUAL INTELIGENTE ---
-                            base_cost = traci.edge.getTraveltime(edge)
+                            try:
+                                base_cost = traci.edge.getTraveltime(edge)
+                            except traci.TraCIException:
+                                continue
                             
                             # Penalização progressiva baseada nos Tunables
                             congestion_penalty = ml_pred * ML_PENALTY_MULTIPLIER
@@ -179,8 +187,10 @@ class DisruptionAgent(agent.Agent):
                             new_virtual_cost = base_cost + STATIC_TLS_PENALTY + congestion_penalty + (auction_risk * AUCTION_RISK_SCALE)
                             
                             # Atualiza o mapa global (Influência Suave)
-                            try: traci.edge.adaptTraveltime(edge, new_virtual_cost)
-                            except: pass
+                            try:
+                                traci.edge.adaptTraveltime(edge, new_virtual_cost)
+                            except traci.TraCIException as exc:
+                                self.agent.logger.debug(f"adaptTraveltime falhou em {edge}: {exc}")
 
                             # Decidir se precisa de Reroute Imediato (Se passar do Limiar de Alerta)
                             if ml_pred > ML_ALERT_THRESHOLD:

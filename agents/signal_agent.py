@@ -41,6 +41,7 @@ class SignalAgent(agent.Agent):
         # Apenas precisamos de saber se há emergência e a distância
         self.has_emergency = False
         self.emergency_dist = 0.0
+        self.last_enemy_score = 0.0
 
     def update_n_decrement(self, count):
         self.n = max(0, self.n - count)
@@ -246,21 +247,15 @@ class SignalAgent(agent.Agent):
                         self.agent.n = d['n']
                         self.agent.wt = d['wt']
                         self.agent.p = d['p']
-                        
-                        # Ler flag de emergência
-                        self.agent.has_emergency = d.get('emergency', False)
-                        
-                        if self.agent.has_emergency and self.agent.state == STATE_RED:
-                             print(f"{RED_TXT}[{self.agent.edge_id}] 🚑 EMERGÊNCIA! A forçar prioridade máxima...{RESET}")
-                    
-                    except Exception as e:
-                        pass
 
-                elif mtype == "env_update":
-                    # ... (Lógica normal de update) ...
-                    # Nota: Removemos a lógica antiga de self.has_emergency se quisermos limpar código,
-                    # ou deixamos como fallback. O Orchestrator é agora o soberano.
-                    pass
+                        # Ler flag e distância de emergência
+                        self.agent.has_emergency = bool(d.get('emergency', False))
+                        self.agent.emergency_dist = float(d.get('emergency_dist', 0.0)) if self.agent.has_emergency else 0.0
+
+                        if self.agent.has_emergency and self.agent.state == STATE_RED:
+                            print(f"{RED_TXT}[{self.agent.edge_id}] 🚑 EMERGÊNCIA! A forçar prioridade máxima...{RESET}")
+                    except (KeyError, ValueError, json.JSONDecodeError) as exc:
+                        print(f"[{self.agent.edge_id}] env_update inválido: {exc}")
 
                 elif mtype == "car_passed":
                     try: self.agent.update_n_decrement(int(msg.body))
@@ -315,9 +310,10 @@ class SignalAgent(agent.Agent):
                 
                 payload = {
                     "tls_id": self.agent.tls_id,
+                    "edge_id": self.agent.edge_id,
                     "gap": gap,
-                    "my_state": self.agent.state, # RED ou GREEN
-                    "controlled_edges": self.agent.controlled_indexes # Precisamos saber quais edges são afetadas
+                    "my_state": self.agent.state,  # RED ou GREEN
+                    "controlled_indexes": self.agent.controlled_indexes,
                 }
                 msg.body = json.dumps(payload)
                 await self.send(msg)

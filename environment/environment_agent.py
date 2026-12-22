@@ -63,13 +63,10 @@ class EnvironmentAgent(agent.Agent):
                 writer = csv.writer(f)
                 writer.writerow([
                     "VehicleID",
-                    "step",
-                    "average_speed_m_s",
                     "Duration_s",
-                    "Total_Waiting_Time",
-                    "Total_Route_Length",
                     "Waiting_Time_s",
                     "Route_Length_m",
+                    "Avg_Speed_m_s",
                     "Arrival_Step"
                 ])
         except Exception:
@@ -93,12 +90,19 @@ class EnvironmentAgent(agent.Agent):
     class RunSimulationBehaviour(behaviour.CyclicBehaviour):
         async def on_start(self):
             print("[ENV] A iniciar SUMO...")
-            sumo_cmd = shutil.which("sumo-gui") or shutil.which("sumo")
+            preferred = os.getenv("SUMO_BINARY", "sumo-gui")
+            if preferred == "sumo-gui" and os.name == "posix" and not os.environ.get("DISPLAY"):
+                sumo_cmd = shutil.which("sumo") or shutil.which("sumo-gui")
+            else:
+                sumo_cmd = shutil.which(preferred) or shutil.which("sumo") or shutil.which("sumo-gui")
+            if not sumo_cmd:
+                raise RuntimeError("Não encontrei sumo-gui nem sumo no PATH.")
             traci.start([sumo_cmd, "-c", self.agent.sumocfg, "--start"])
             
             # Inicializar tudo a vermelho para segurança no arranque
             for tls_id in self.agent.tls_ids:
-                traci.trafficlight.setRedYellowGreenState(tls_id, "r" * 20)
+                num_links = len(traci.trafficlight.getControlledLinks(tls_id))
+                traci.trafficlight.setRedYellowGreenState(tls_id, "r" * num_links)
                 
             self.agent._sumo_started = True
             self.step = 0
@@ -180,39 +184,33 @@ class EnvironmentAgent(agent.Agent):
                 # Log trip info to CSV if we tracked its start (use accumulated wait & route_len)
                 try:
                     vdata = self.agent.vehicle_tracker.pop(vid, None)
-                    duration = None
-                    if vdata is not None:
-                        try:
-                            duration = current_time - float(vdata.get('start', current_time))
-                        except Exception:
-                            duration = None
-                    vtype = vdata.get('type', 'passenger') # Default para passenger
+                    if vdata is None:
+                        continue
 
-                    # 3. Formatar Strings (com a correção do waiting time acumulado)
-                    waiting_str = f"{float(vdata.get('acc_wait', 0.0)):.2f}"
-                    route_len_str = f"{float(vdata.get('route_len', 0.0)):.1f}"
+                    duration = current_time - float(vdata.get('start', current_time))
+                    vtype = vdata.get('type', 'passenger')
+                    route_len_val = float(vdata.get('route_len', 0.0))
+                    waiting_val = float(vdata.get('acc_wait', 0.0))
+                    avg_speed_val = (route_len_val / duration) if duration > 0 else 0.0
+
+                    waiting_str = f"{waiting_val:.2f}"
+                    route_len_str = f"{route_len_val:.1f}"
                     duration_str = f"{duration:.2f}"
-                    co2_str = 'N/A'
+                    avg_speed_str = f"{avg_speed_val:.2f}"
 
-                    # --- LÓGICA DE SEPARAÇÃO ---
-                    # Se for emergência, escreve no ficheiro especial
                     if vtype == "emergency":
-                        filename = self.agent.emergency_csv
-                        # Opcional: Print no terminal para veres em tempo real
                         print(f"[🚑 CHEGADA] Ambulância {vid} completou em {duration_str}s (Wait: {waiting_str}s)")
-                        
-                        # Escreve no CSV de emergência
-                        with open(filename, 'a', newline='') as f:
+                        with open(self.agent.emergency_csv, 'a', newline='') as f:
                             writer = csv.writer(f)
                             writer.writerow([
                                 vid,
                                 duration_str,
                                 waiting_str,
                                 route_len_str,
+                                avg_speed_str,
                                 self.agent.step_count
                             ])
                     else:
-                        # Carros normais vão para o ficheiro habitual
                         with open(self.agent.trips_csv, 'a', newline='') as f:
                             writer = csv.writer(f)
                             writer.writerow([
@@ -223,31 +221,8 @@ class EnvironmentAgent(agent.Agent):
                                 route_len_str,
                                 self.agent.step_count
                             ])
-
-                    if vdata:
-                        if 'acc_wait' in vdata:
-                            try:
-                                waiting_str = f"{float(vdata['acc_wait']):.2f}"
-                            except Exception:
-                                waiting_str = 'N/A'
-                        if 'route_len' in vdata:
-                            try:
-                                route_len_str = f"{float(vdata['route_len']):.1f}" if isinstance(vdata['route_len'], float) else str(vdata['route_len'])
-                            except Exception:
-                                route_len_str = 'N/A'
-
-                    with open(self.agent.trips_csv, 'a', newline='') as f:
-                        writer = csv.writer(f)
-                        writer.writerow([
-                            vid,
-                            vtype,
-                            f"{duration:.2f}" if duration is not None else 'N/A',
-                            waiting_str,
-                            route_len_str,
-                            self.agent.step_count
-                        ])
-                except Exception:
-                    pass
+                except Exception as exc:
+                    print(f"[ENV] Erro ao gravar trip CSV para {vid}: {exc}")
             
             # 3. Global Snapshot CSV (network-level metrics)
             try:
@@ -259,39 +234,17 @@ class EnvironmentAgent(agent.Agent):
                     total_co2 = 0.0
                     halting = 0
                     for vid in vehicle_list:
-                        # --- ATUALIZAÇÃO CRÍTICA DO TRACKER ---
-                        if vid in self.agent.vehicle_tracker:
-                            try:
-                                # Tenta obter o acumulado. Se o carro ainda está vivo, isto funciona.
-                                # Nota: getAccumulatedWaitingTime retorna o tempo desde o início da viagem
+                        try:
+                            if vid in self.agent.vehicle_tracker:
                                 w = traci.vehicle.getAccumulatedWaitingTime(vid)
                                 self.agent.vehicle_tracker[vid]['acc_wait'] = float(w)
-                            except:
-                                pass
-                        try:
                             sp = traci.vehicle.getSpeed(vid)
                             total_speed += sp
-                            # update per-vehicle accumulated waiting if we're tracking it
-                            try:
-                                if vid in self.agent.vehicle_tracker:
-                                    try:
-                                        acc_wait = traci.vehicle.getAccumulatedWaitingTime(vid)
-                                        self.agent.vehicle_tracker[vid]['acc_wait'] = float(acc_wait)
-                                    except Exception:
-                                        pass
-                            except Exception:
-                                pass
-                            try:
-                                total_wait += traci.vehicle.getWaitingTime(vid)
-                            except Exception:
-                                pass
-                            try:
-                                total_co2 += float(traci.vehicle.getCO2Emission(vid))
-                            except Exception:
-                                pass
+                            total_wait += traci.vehicle.getWaitingTime(vid)
+                            total_co2 += float(traci.vehicle.getCO2Emission(vid))
                             if sp < 0.1:
                                 halting += 1
-                        except Exception:
+                        except traci.TraCIException:
                             pass
                     avg_speed = total_speed / n_cars if n_cars else 0.0
                     try:
@@ -325,79 +278,82 @@ class EnvironmentAgent(agent.Agent):
                 for lg in links:
                     if lg: controlled_edges.add(traci.lane.getEdgeID(lg[0][0]))
                 
-                # Adicionamos o campo 'emergency' às estatísticas
                 edge_stats = {
-                    eid: {"n": 0, "wt": 0.0, "p": 0.0, "lights": current_light_state, "emergency": False} 
+                    eid: {
+                        "n": 0,
+                        "wt": 0.0,
+                        "p": 0.0,
+                        "lights": current_light_state,
+                        "emergency": False,
+                        "emergency_dist": 0.0,
+                    }
                     for eid in controlled_edges
                 }
-                
+
+                # Deduplicar lanes: um mesmo cruzamento tem vários links para a mesma lane
+                seen_lanes = set()
                 for lg in links:
-                    if not lg: continue
+                    if not lg:
+                        continue
                     lane_id = lg[0][0]
+                    if lane_id in seen_lanes:
+                        continue
+                    seen_lanes.add(lane_id)
+
                     edge_id = traci.lane.getEdgeID(lane_id)
-                    
-                    # Veículos na lane neste instante
                     current_vehs = set(traci.lane.getLastStepVehicleIDs(lane_id))
-                    
+
                     # --- DETEÇÃO DE "CARRO PASSOU" (Evento Rápido) ---
                     previous_vehs = self.agent.last_step_vehicles.get(lane_id, set())
                     cars_left = previous_vehs - current_vehs
-                    
                     if cars_left:
-                        # Envia mensagem direta para reduzir score imediatamente
                         target_jid = f"{edge_id}_{tls_id}@{XMPP_DOMAIN}"
                         msg = message.Message(to=target_jid)
                         msg.set_metadata("type", "car_passed")
                         msg.body = str(len(cars_left))
                         await self.send(msg)
 
-                    # --- DETEÇÃO DE SEGURANÇA (Force Extend) ---
                     lane_len = traci.lane.getLength(lane_id)
+                    has_emergency = False
+                    emergency_dist = 0.0
+                    force_extend_sent = False
+
                     for vid in current_vehs:
                         try:
                             speed = traci.vehicle.getSpeed(vid)
                             pos = traci.vehicle.getLanePosition(vid)
-                            dist = lane_len - pos
-                            
-                            # Se velocidade alta (>36km/h) e na zona de perigo
-                            if speed > 10.0 and 2.0 < dist < ((speed**2)/8.0):
+                            dist = max(0.0, lane_len - pos)
+
+                            # Segurança (Force Extend)
+                            if not force_extend_sent and speed > 10.0 and 2.0 < dist < ((speed ** 2) / 8.0):
                                 target_jid = f"{edge_id}_{tls_id}@{XMPP_DOMAIN}"
                                 msg = message.Message(to=target_jid)
                                 msg.set_metadata("type", "force_extend")
                                 await self.send(msg)
-                                break # Basta um carro perigoso
-                        except: pass
-                    
-                    # --- DETEÇÃO DE EMERGÊNCIA ---
-                    has_emergency = False
-                    for vid in current_vehs:
-                        try:
-                            # Verifica o tipo do veículo no SUMO
+                                force_extend_sent = True
+
+                            # Emergência e proximidade
                             if traci.vehicle.getTypeID(vid) == "emergency":
                                 has_emergency = True
-                                # print(f"[ENV] 🚑 Emergência detetada em {edge_id}!")
-                                break
-                        except: pass
+                                emergency_dist = max(emergency_dist, max(0.0, 150.0 - dist))
 
+                            # Proximidade normalizada
+                            if dist < 150.0:
+                                edge_stats[edge_id]["p"] += (150.0 - dist) / 150.0
+                        except traci.TraCIException:
+                            continue
+
+                    # Contagem ÚNICA por lane (corrige dupla/múltipla contagem anterior)
                     edge_stats[edge_id]["n"] += len(current_vehs)
                     edge_stats[edge_id]["wt"] += traci.lane.getWaitingTime(lane_id)
 
-                    # Se houver UMA ambulância na lane, a edge inteira entra em modo emergência
                     if has_emergency:
                         edge_stats[edge_id]["emergency"] = True
-                    # Atualizar memória para o próximo step
+                        edge_stats[edge_id]["emergency_dist"] = max(
+                            edge_stats[edge_id]["emergency_dist"], emergency_dist
+                        )
+
                     self.agent.last_step_vehicles[lane_id] = current_vehs
-                    
-                    # --- DADOS PARA O BROADCAST LENTO (Sync) ---
-                    edge_stats[edge_id]["n"] += len(current_vehs)
-                    edge_stats[edge_id]["wt"] += traci.lane.getWaitingTime(lane_id)
-                    
-                    for vid in current_vehs:
-                        try:
-                            dist = lane_len - traci.vehicle.getLanePosition(vid)
-                            if dist < 150: 
-                                edge_stats[edge_id]["p"] += (150-dist)/150.0
-                        except: pass
 
                 # Enviar Broadcast JSON (Update periódico para corrigir desvios)
                 if edge_stats:
@@ -456,13 +412,15 @@ class EnvironmentAgent(agent.Agent):
                     if not is_safe:
                         return # Ignora silenciosamente, o agente tenta depois
 
-                # 3. Aplicar Mudança
+                # 3. Aplicar Mudança (respeita complex_state G/g quando enviado pelo SignalAgent)
+                complex_state = data.get("complex_state", {}) or {}
                 state_list = list(current_str)
                 changed = False
                 for idx in my_indexes:
                     if idx < len(state_list):
-                        if state_list[idx].lower() != desired_char.lower():
-                            state_list[idx] = desired_char
+                        target_char = complex_state.get(str(idx), complex_state.get(idx, desired_char))
+                        if state_list[idx] != target_char:
+                            state_list[idx] = target_char
                             changed = True
                 
                 if changed:

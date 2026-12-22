@@ -1,7 +1,7 @@
 import asyncio
 import traci
 from spade import agent, behaviour
-from config import XMPP_DOMAIN
+
 
 class VehicleAgent(agent.Agent):
     def __init__(self, jid, password, veh_id, *args, **kwargs):
@@ -11,84 +11,56 @@ class VehicleAgent(agent.Agent):
     class SmartDrivingBehaviour(behaviour.CyclicBehaviour):
         async def run(self):
             await asyncio.sleep(0.5)
-            
+
             try:
-                # Defensive: vehicle may have been removed between cycles
+                # Defensivo: veículo pode ter saído do mapa entre ciclos
                 if self.agent.veh_id not in traci.vehicle.getIDList():
                     self.kill()
                     return
 
-                try:
-                    next_tls = traci.vehicle.getNextTLS(self.agent.veh_id)
-                except traci.TraCIException:
-                    return 
-
+                next_tls = traci.vehicle.getNextTLS(self.agent.veh_id)
                 if not next_tls:
                     traci.vehicle.setSpeed(self.agent.veh_id, -1)
                     return
 
                 tls_id, tls_index, dist, state = next_tls[0]
-                # Re-check presence immediately before further traci calls
-                if self.agent.veh_id not in traci.vehicle.getIDList():
-                    self.kill()
-                    return
-                try:
-                    current_speed = traci.vehicle.getSpeed(self.agent.veh_id)
-                except Exception:
-                    # Vehicle gone — stop agent gracefully
-                    self.kill()
-                    return
-                try:
-                    traci.vehicle.setSpeed(self.agent.veh_id, -1)
-                except Exception:
-                    # Ignore setSpeed failures if vehicle disappeared
-                    pass
+                current_speed = traci.vehicle.getSpeed(self.agent.veh_id)
 
                 # --- LÓGICA ANTI-TRAVAGEM BRUSCA ---
+                # 1. ZONA DE DILEMA (muito perto e amarelo)
+                # Mantém velocidade controlada pelo SUMO (-1) para limpar o cruzamento.
+                if state in ("y", "Y") and dist < 15.0:
+                    traci.vehicle.setSpeed(self.agent.veh_id, -1)
 
-                # 1. ZONA DE DILEMA (Muito perto e Amarelo)
-                # Se estamos a menos de 15m e fica amarelo, é perigoso travar.
-                # Mantemos a velocidade máxima (-1) para "limpar" o cruzamento.
-                    if state in ['y', 'Y'] and dist < 15:
-                        try:
-                            traci.vehicle.setSpeed(self.agent.veh_id, -1)
-                        except Exception:
-                            self.kill(); return
-                    # print(f"[{self.agent.veh_id}] Zona de Dilema (Amarelo a {dist:.1f}m) -> PASSAR!")
-
-                # 2. GLOSA (Green Light Optimal Speed Advisory) - Antecipação
-                # Se está Vermelho ou Amarelo e estamos longe (> 30m),
-                # começamos a reduzir suavemente para 15-20 km/h (4-6 m/s)
-                # para evitar chegar lá a fundo e ter de travar forte.
-                    elif state in ['r', 'R', 'y', 'Y'] and dist > 30:
-                        target_speed = 6.0 
-                        if current_speed > target_speed:
-                            try:
-                                traci.vehicle.setSpeed(self.agent.veh_id, target_speed)
-                            except Exception:
-                                self.kill(); return
+                # 2. GLOSA (Green Light Optimal Speed Advisory)
+                # Se está vermelho/amarelo e ainda estamos longe (> 30m),
+                # reduz suavemente para 6.0 m/s (~21.6 km/h) para evitar travagem brusca.
+                elif state in ("r", "R", "y", "Y") and dist > 30.0:
+                    target_speed = 6.0
+                    if current_speed > target_speed:
+                        traci.vehicle.setSpeed(self.agent.veh_id, target_speed)
+                    else:
+                        traci.vehicle.setSpeed(self.agent.veh_id, -1)
 
                 else:
-                    try:
-                        traci.vehicle.setSpeed(self.agent.veh_id, -1)
-                    except Exception:
-                        self.kill(); return
+                    traci.vehicle.setSpeed(self.agent.veh_id, -1)
 
-            except Exception as e:
-                pass
+            except traci.TraCIException:
+                # Veículo desapareceu ou estado TraCI indisponível neste ciclo
+                self.kill()
+                return
+            except Exception as exc:
+                print(f"[{self.agent.veh_id}] Erro em SmartDrivingBehaviour: {exc}")
 
     async def setup(self):
         print(f"VehicleAgent {self.veh_id} iniciado.")
         self.add_behaviour(self.SmartDrivingBehaviour())
 
-# --- NOVA CLASSE ---
+
 class EmergencyVehicleAgent(VehicleAgent):
     """
     Agente específico para veículos de emergência.
     Herda de VehicleAgent, mas tem identidade própria.
     """
     async def setup(self):
-        # Podes adicionar comportamentos específicos de ambulância aqui no futuro
-        # (ex: comunicar com hospitais, sirenes, etc.)
-        # print(f"🚑 Agente Ambulância {self.veh_id} INICIADO!")
         await super().setup()
