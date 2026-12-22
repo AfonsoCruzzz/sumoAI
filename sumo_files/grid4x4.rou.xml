@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <vType id="car" accel="2.6" decel="4.5" sigma="0.5" length="4.5" minGap="2.5" maxSpeed="13.9" color="1,0.75,0.2"/>
+    <vType id="bus" accel="1.8" decel="3.5" sigma="0.5" length="10.0" minGap="3.0" maxSpeed="11.1" color="0.2,0.7,1"/>
+
+    <!-- Fluxos horizontais (Oeste -> Este) -->
+    <flow id="h_w_e_1" type="car" begin="0" end="200" period="8" from="e_10_11" to="e_12_13"/>
+    <flow id="h_w_e_2" type="car" begin="2" end="200" period="9" from="e_20_21" to="e_22_23"/>
+    <flow id="h_w_e_0" type="car" begin="5" end="200" period="12" from="e_00_01" to="e_02_03"/>
+
+    <!-- Fluxos horizontais (Este -> Oeste) -->
+    <flow id="h_e_w_1" type="car" begin="1" end="200" period="10" from="e_13_12" to="e_11_10"/>
+    <flow id="h_e_w_2" type="car" begin="3" end="200" period="11" from="e_23_22" to="e_21_20"/>
+    <flow id="h_e_w_3" type="bus" begin="6" end="200" period="25" from="e_33_32" to="e_31_30"/>
+
+    <!-- Fluxos verticais (Norte -> Sul) -->
+    <flow id="v_n_s_1" type="car" begin="0" end="200" period="9" from="e_01_11" to="e_21_31"/>
+    <flow id="v_n_s_2" type="car" begin="4" end="200" period="10" from="e_02_12" to="e_22_32"/>
+
+    <!-- Fluxos verticais (Sul -> Norte) -->
+    <flow id="v_s_n_1" type="car" begin="2" end="200" period="11" from="e_31_21" to="e_11_01"/>
+    <flow id="v_s_n_2" type="car" begin="5" end="200" period="9" from="e_32_22" to="e_12_02"/>
+</routes>
