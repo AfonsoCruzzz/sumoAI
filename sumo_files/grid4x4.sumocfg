@@ -7,6 +7,7 @@
 
     <input>
         <net-file value="net.net.xml"/>
+        <route-files value="grid4x4.rou.xml"/>
     </input>
 
 </sumoConfiguration>

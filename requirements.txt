@@ -1,3 +1,4 @@
-spade
-eclipse-sumo
-traci
+spade>=4.3.0,<5.0
+eclipse-sumo>=1.25.0
+traci>=1.25.0
+loguru>=0.8.0

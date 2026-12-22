@@ -1,7 +1,10 @@
 # run_traffic_agents.py
 import asyncio
+
+from loguru import logger
+
 from agents.traffic_light_agent import TrafficLightAgent
-from config import TLS_IDS, XMPP_DOMAIN, AGENT_PASSWORD
+from config import AGENT_PASSWORD, TLS_IDS, XMPP_DOMAIN
 
 
 async def start_all_traffic_lights():
@@ -13,13 +16,14 @@ async def start_all_traffic_lights():
         await ag.start(auto_register=True)
         agents.append(ag)
 
-    print(f"{len(agents)} agentes de semáforo iniciados.")
+    logger.info(f"{len(agents)} agentes de semáforo iniciados.")
     return agents
 
 
 async def stop_all(agents):
     for ag in agents:
-        await ag.stop()
+        if ag.is_alive():
+            await ag.stop()
 
 
 # Demo opcional

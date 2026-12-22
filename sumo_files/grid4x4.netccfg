@@ -4,7 +4,7 @@
         <edge-files value="grid4x4.edg.xml"/>
     </input>
     <output>
-        <net-file value="grid4x4.net.xml"/>
+        <net-file value="net.net.xml"/>
     </output>
     <processing>
         <!-- impede U-turns (meia volta) automáticos -->

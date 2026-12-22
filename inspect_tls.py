@@ -1,62 +1,48 @@
+# inspect_tls.py
 import os
-import shutil
 
 import traci  # vem do pacote eclipse-sumo
+from loguru import logger
+
+from config import SUMO_BINARY, SUMO_CONFIG, resolve_sumo_binary
+
 
 def main():
-    # 1. Descobrir o binário do SUMO GUI
-    sumo_gui = shutil.which("sumo-gui")
-    if sumo_gui is None:
-        # fallback: sumo normal (sem GUI)
-        sumo_gui = shutil.which("sumo")
-    if sumo_gui is None:
-        raise RuntimeError(
-            "Não encontrei nem 'sumo-gui' nem 'sumo' no PATH.\n"
-            "Garante que o SUMO está instalado e o ~/.local/bin está no PATH."
-        )
-
-    # 2. Caminho para o ficheiro de configuração (relativo a este ficheiro)
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    config_file = os.path.join(base_dir, "sumo_files", "grid4x4.sumocfg")
+    sumo_bin = resolve_sumo_binary(SUMO_BINARY)
+    config_file = SUMO_CONFIG
 
     if not os.path.exists(config_file):
         raise FileNotFoundError(
             f"Não encontrei {config_file}. "
-            "Corre este script na pasta onde está o .sumocfg "
-            "ou ajusta o caminho no código."
+            "Garante que o ficheiro .sumocfg existe ou define SUMO_CONFIG."
         )
 
-    print(f"Usar SUMO em: {sumo_gui}")
-    print(f"Configuração: {config_file}")
+    logger.info(f"Usar SUMO em: {sumo_bin}")
+    logger.info(f"Configuração: {config_file}")
 
-    # 3. Arrancar o SUMO com TraCI
     traci.start([
-        sumo_gui,
+        sumo_bin,
         "-c", config_file,
         "--start",
-        "--quit-on-end"
+        "--quit-on-end",
+        "--no-step-log",
     ])
 
-    # 4. Ler IDs de todos os semáforos
-    tls_ids = traci.trafficlight.getIDList()
-    print("\nSemáforos encontrados (tlsID):")
-    for tls_id in tls_ids:
-        print("  ", tls_id)
+    try:
+        tls_ids = traci.trafficlight.getIDList()
+        logger.info(f"Semáforos encontrados ({len(tls_ids)}): {', '.join(tls_ids)}")
 
-    # 5. Lanes controladas por cada semáforo
-    print("\nLanes controladas por cada semáforo:")
-    for tls_id in tls_ids:
-        links = traci.trafficlight.getControlledLinks(tls_id)
-        lanes_in = sorted({l[0] for group in links for l in group})
-        print(f"  {tls_id}:")
-        for lane in lanes_in:
-            print(f"    - {lane}")
+        logger.info("Lanes controladas por cada semáforo:")
+        for tls_id in tls_ids:
+            links = traci.trafficlight.getControlledLinks(tls_id)
+            lanes_in = sorted({lnk[0] for group in links for lnk in group if lnk})
+            logger.info(f"  {tls_id}: {', '.join(lanes_in)}")
 
-    # 6. Avançar alguns steps (para não fechar logo)
-    for step in range(50):
-        traci.simulationStep()
+        for _ in range(50):
+            traci.simulationStep()
+    finally:
+        traci.close()
 
-    traci.close()
 
 if __name__ == "__main__":
     main()
