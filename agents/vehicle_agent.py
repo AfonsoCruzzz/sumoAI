@@ -1,57 +1,94 @@
-# agents/vehicle_agent.py
 import asyncio
-from spade import agent, behaviour, message
-from spade.template import Template
-from config import XMPP_DOMAIN, TARGET_TLS_FOR_CARS
-
+import traci
+from spade import agent, behaviour
+from config import XMPP_DOMAIN
 
 class VehicleAgent(agent.Agent):
-    """
-    Agente de veículo (exemplo simples).
-    - Envia um pedido (performative=request) ao semáforo alvo
-    - Espera respostas agree/inform.
-    - No futuro, este agente vai receber perceções do EnvironmentAgent e
-      decidir quando e para quem enviar pedidos.
-    """
-
-    def __init__(self, jid: str, password: str, target_tls_id: str, *args, **kwargs):
+    def __init__(self, jid, password, veh_id, *args, **kwargs):
         super().__init__(jid, password, *args, **kwargs)
-        self.target_tls_id = target_tls_id
-        self.conversation_id = f"cross_{target_tls_id}"
+        self.veh_id = veh_id
 
-    class HeartbeatBehaviour(behaviour.CyclicBehaviour):
+    class SmartDrivingBehaviour(behaviour.CyclicBehaviour):
         async def run(self):
-            print(f"[{self.agent.jid}] veículo ativo, alvo TLS '{self.agent.target_tls_id}'")
-            await asyncio.sleep(15)
+            await asyncio.sleep(0.5)
+            
+            try:
+                # Defensive: vehicle may have been removed between cycles
+                if self.agent.veh_id not in traci.vehicle.getIDList():
+                    self.kill()
+                    return
 
-    class RequestGreenBehaviour(behaviour.CyclicBehaviour):
-        async def on_start(self):
-            # Enviamos o primeiro pedido logo à partida
-            await self._send_request()
+                try:
+                    next_tls = traci.vehicle.getNextTLS(self.agent.veh_id)
+                except traci.TraCIException:
+                    return 
 
-        async def _send_request(self):
-            tls_jid = f"{self.agent.target_tls_id}@{XMPP_DOMAIN}"
-            msg = message.Message(to=tls_jid)
-            msg.set_metadata("performative", "request")
-            msg.set_metadata("conversation-id", self.agent.conversation_id)
-            msg.body = "Quero passar no cruzamento (exemplo)."
-            print(f"[{self.agent.jid}] a enviar pedido para {tls_jid}")
-            await self.send(msg)
+                if not next_tls:
+                    traci.vehicle.setSpeed(self.agent.veh_id, -1)
+                    return
 
-        async def run(self):
-            # Esperar respostas do semáforo
-            tpl = Template()
-            tpl.set_metadata("conversation-id", self.agent.conversation_id)
-            resp = await self.receive(timeout=5)
-            if resp:
-                perf = resp.metadata.get("performative", "")
-                print(f"[{self.agent.jid}] resposta ({perf}) de {resp.sender}: {resp.body}")
-            else:
-                # Se ninguém respondeu, tenta de novo passado um tempo
-                await asyncio.sleep(5)
-                await self._send_request()
+                tls_id, tls_index, dist, state = next_tls[0]
+                # Re-check presence immediately before further traci calls
+                if self.agent.veh_id not in traci.vehicle.getIDList():
+                    self.kill()
+                    return
+                try:
+                    current_speed = traci.vehicle.getSpeed(self.agent.veh_id)
+                except Exception:
+                    # Vehicle gone — stop agent gracefully
+                    self.kill()
+                    return
+                try:
+                    traci.vehicle.setSpeed(self.agent.veh_id, -1)
+                except Exception:
+                    # Ignore setSpeed failures if vehicle disappeared
+                    pass
+
+                # --- LÓGICA ANTI-TRAVAGEM BRUSCA ---
+
+                # 1. ZONA DE DILEMA (Muito perto e Amarelo)
+                # Se estamos a menos de 15m e fica amarelo, é perigoso travar.
+                # Mantemos a velocidade máxima (-1) para "limpar" o cruzamento.
+                    if state in ['y', 'Y'] and dist < 15:
+                        try:
+                            traci.vehicle.setSpeed(self.agent.veh_id, -1)
+                        except Exception:
+                            self.kill(); return
+                    # print(f"[{self.agent.veh_id}] Zona de Dilema (Amarelo a {dist:.1f}m) -> PASSAR!")
+
+                # 2. GLOSA (Green Light Optimal Speed Advisory) - Antecipação
+                # Se está Vermelho ou Amarelo e estamos longe (> 30m),
+                # começamos a reduzir suavemente para 15-20 km/h (4-6 m/s)
+                # para evitar chegar lá a fundo e ter de travar forte.
+                    elif state in ['r', 'R', 'y', 'Y'] and dist > 30:
+                        target_speed = 6.0 
+                        if current_speed > target_speed:
+                            try:
+                                traci.vehicle.setSpeed(self.agent.veh_id, target_speed)
+                            except Exception:
+                                self.kill(); return
+
+                else:
+                    try:
+                        traci.vehicle.setSpeed(self.agent.veh_id, -1)
+                    except Exception:
+                        self.kill(); return
+
+            except Exception as e:
+                pass
 
     async def setup(self):
-        print(f"VehicleAgent iniciado como {self.jid}, alvo TLS '{self.target_tls_id}'.")
-        self.add_behaviour(self.HeartbeatBehaviour())
-        self.add_behaviour(self.RequestGreenBehaviour())
+        print(f"VehicleAgent {self.veh_id} iniciado.")
+        self.add_behaviour(self.SmartDrivingBehaviour())
+
+# --- NOVA CLASSE ---
+class EmergencyVehicleAgent(VehicleAgent):
+    """
+    Agente específico para veículos de emergência.
+    Herda de VehicleAgent, mas tem identidade própria.
+    """
+    async def setup(self):
+        # Podes adicionar comportamentos específicos de ambulância aqui no futuro
+        # (ex: comunicar com hospitais, sirenes, etc.)
+        # print(f"🚑 Agente Ambulância {self.veh_id} INICIADO!")
+        await super().setup()

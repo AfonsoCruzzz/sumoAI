@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2025-12-06 23:09:12.324483 by Eclipse SUMO randomTrips.py UNKNOWN
+<configuration>
+    <net-file value="sumo_files/grid4x4.net.xml"/>
+    <route-file value="sumo_files/routes_auto.rou.xml"/>
+    <period value="1.5"/>
+</configuration>
+-->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+</routes>
