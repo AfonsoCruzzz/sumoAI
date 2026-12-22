@@ -1,25 +1,39 @@
 <nodes>
-  <!-- Linha de cima (y = 300) -->
-  <node id="n00" x="0"   y="300" type="priority"/>
+  <!-- Linha 0 (y = 300) -->
+  <node id="n00" x="0" y="300" type="priority"/>
   <node id="n01" x="100" y="300" type="traffic_light"/>
   <node id="n02" x="200" y="300" type="traffic_light"/>
   <node id="n03" x="300" y="300" type="priority"/>
-
-  <!-- Segunda linha (y = 200) -->
-  <node id="n10" x="0"   y="200" type="traffic_light"/>
+  <!-- Linha 1 (y = 200) -->
+  <node id="n10" x="0" y="200" type="traffic_light"/>
   <node id="n11" x="100" y="200" type="traffic_light"/>
   <node id="n12" x="200" y="200" type="traffic_light"/>
   <node id="n13" x="300" y="200" type="traffic_light"/>
-
-  <!-- Terceira linha (y = 100) -->
-  <node id="n20" x="0"   y="100" type="traffic_light"/>
+  <!-- Linha 2 (y = 100) -->
+  <node id="n20" x="0" y="100" type="traffic_light"/>
   <node id="n21" x="100" y="100" type="traffic_light"/>
   <node id="n22" x="200" y="100" type="traffic_light"/>
   <node id="n23" x="300" y="100" type="traffic_light"/>
-
-  <!-- Linha de baixo (y = 0) -->
-  <node id="n30" x="0"   y="0"   type="priority"/>
-  <node id="n31" x="100" y="0"   type="traffic_light"/>
-  <node id="n32" x="200" y="0"   type="traffic_light"/>
-  <node id="n33" x="300" y="0"   type="priority"/>
+  <!-- Linha 3 (y = 0) -->
+  <node id="n30" x="0" y="0" type="priority"/>
+  <node id="n31" x="100" y="0" type="traffic_light"/>
+  <node id="n32" x="200" y="0" type="traffic_light"/>
+  <node id="n33" x="300" y="0" type="priority"/>
+  <!-- Estradas externas de entrada/saida (feeder nodes) -->
+  <node id="ext_n0" x="0" y="400" type="priority"/>
+  <node id="ext_s0" x="0" y="-100" type="priority"/>
+  <node id="ext_n1" x="100" y="400" type="priority"/>
+  <node id="ext_s1" x="100" y="-100" type="priority"/>
+  <node id="ext_n2" x="200" y="400" type="priority"/>
+  <node id="ext_s2" x="200" y="-100" type="priority"/>
+  <node id="ext_n3" x="300" y="400" type="priority"/>
+  <node id="ext_s3" x="300" y="-100" type="priority"/>
+  <node id="ext_w0" x="-100" y="300" type="priority"/>
+  <node id="ext_e0" x="400" y="300" type="priority"/>
+  <node id="ext_w1" x="-100" y="200" type="priority"/>
+  <node id="ext_e1" x="400" y="200" type="priority"/>
+  <node id="ext_w2" x="-100" y="100" type="priority"/>
+  <node id="ext_e2" x="400" y="100" type="priority"/>
+  <node id="ext_w3" x="-100" y="0" type="priority"/>
+  <node id="ext_e3" x="400" y="0" type="priority"/>
 </nodes>

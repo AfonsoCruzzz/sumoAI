@@ -1,23 +1,247 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
-    <vType id="car" accel="2.6" decel="4.5" sigma="0.5" length="4.5" minGap="2.5" maxSpeed="13.9" color="1,0.75,0.2"/>
-    <vType id="bus" accel="1.8" decel="3.5" sigma="0.5" length="10.0" minGap="3.0" maxSpeed="11.1" color="0.2,0.7,1"/>
+    <vType id="car" accel="2.6" decel="4.5" sigma="0.4" length="4.5" minGap="2.5" maxSpeed="13.9" color="1,0.75,0.2"/>
+    <vType id="bus" accel="1.8" decel="3.5" sigma="0.3" length="10.0" minGap="3.0" maxSpeed="11.1" vClass="bus" color="0.2,0.7,1"/>
+    <vType id="ambulance" accel="3.4" decel="5.0" sigma="0.2" length="5.5" minGap="2.0" maxSpeed="16.5" vClass="emergency" guiShape="emergency" color="1,0.2,0.2"/>
 
-    <!-- Fluxos horizontais (Oeste -> Este) -->
-    <flow id="h_w_e_1" type="car" begin="0" end="200" period="8" from="e_10_11" to="e_12_13"/>
-    <flow id="h_w_e_2" type="car" begin="2" end="200" period="9" from="e_20_21" to="e_22_23"/>
-    <flow id="h_w_e_0" type="car" begin="5" end="200" period="12" from="e_00_01" to="e_02_03"/>
-
-    <!-- Fluxos horizontais (Este -> Oeste) -->
-    <flow id="h_e_w_1" type="car" begin="1" end="200" period="10" from="e_13_12" to="e_11_10"/>
-    <flow id="h_e_w_2" type="car" begin="3" end="200" period="11" from="e_23_22" to="e_21_20"/>
-    <flow id="h_e_w_3" type="bus" begin="6" end="200" period="25" from="e_33_32" to="e_31_30"/>
-
-    <!-- Fluxos verticais (Norte -> Sul) -->
-    <flow id="v_n_s_1" type="car" begin="0" end="200" period="9" from="e_01_11" to="e_21_31"/>
-    <flow id="v_n_s_2" type="car" begin="4" end="200" period="10" from="e_02_12" to="e_22_32"/>
-
-    <!-- Fluxos verticais (Sul -> Norte) -->
-    <flow id="v_s_n_1" type="car" begin="2" end="200" period="11" from="e_31_21" to="e_11_01"/>
-    <flow id="v_s_n_2" type="car" begin="5" end="200" period="9" from="e_32_22" to="e_12_02"/>
+    <vehicle id="car_0" type="car" depart="1.2" departLane="best" departSpeed="max">
+        <route edges="in_s0 e_30_20 e_20_10 e_10_00 out_w0"/>
+    </vehicle>
+    <vehicle id="car_1" type="car" depart="4.5" departLane="best" departSpeed="max">
+        <route edges="in_n3 e_03_13 e_13_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_2" type="car" depart="4.8" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_13 e_13_12 e_12_11 e_11_10 out_w1"/>
+    </vehicle>
+    <vehicle id="ambulance_3" type="ambulance" depart="5.4" departLane="best" departSpeed="max">
+        <route edges="in_n1 e_01_00 e_00_10 out_w1"/>
+    </vehicle>
+    <vehicle id="car_4" type="car" depart="5.8" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_13 e_13_03 out_n3"/>
+    </vehicle>
+    <vehicle id="car_5" type="car" depart="8.2" departLane="best" departSpeed="max">
+        <route edges="in_e0 e_03_13 e_13_23 e_23_33 out_s3"/>
+    </vehicle>
+    <vehicle id="car_6" type="car" depart="14.4" departLane="best" departSpeed="max">
+        <route edges="in_s0 e_30_20 e_20_10 out_w1"/>
+    </vehicle>
+    <vehicle id="car_7" type="car" depart="15.6" departLane="best" departSpeed="max">
+        <route edges="in_e3 e_33_23 e_23_13 e_13_03 e_03_02 e_02_01 out_n1"/>
+    </vehicle>
+    <vehicle id="car_8" type="car" depart="16.7" departLane="best" departSpeed="max">
+        <route edges="in_w2 e_20_10 e_10_00 e_00_01 e_01_02 e_02_03 out_e0"/>
+    </vehicle>
+    <vehicle id="car_9" type="car" depart="17.4" departLane="best" departSpeed="max">
+        <route edges="in_n1 e_01_11 e_11_21 e_21_31 out_s1"/>
+    </vehicle>
+    <vehicle id="car_10" type="car" depart="18.2" departLane="best" departSpeed="max">
+        <route edges="in_s1 e_31_21 e_21_20 out_w2"/>
+    </vehicle>
+    <vehicle id="car_11" type="car" depart="28.0" departLane="best" departSpeed="max">
+        <route edges="in_n2 e_02_03 e_03_13 e_13_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_12" type="car" depart="29.4" departLane="best" departSpeed="max">
+        <route edges="in_n1 e_01_11 e_11_21 e_21_31 out_s1"/>
+    </vehicle>
+    <vehicle id="car_13" type="car" depart="30.8" departLane="best" departSpeed="max">
+        <route edges="in_e0 e_03_02 e_02_12 e_12_22 e_22_32 out_s2"/>
+    </vehicle>
+    <vehicle id="car_14" type="car" depart="35.8" departLane="best" departSpeed="max">
+        <route edges="in_e0 e_03_13 e_13_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_15" type="car" depart="37.7" departLane="best" departSpeed="max">
+        <route edges="in_s1 e_31_32 e_32_33 out_e3"/>
+    </vehicle>
+    <vehicle id="ambulance_16" type="ambulance" depart="38.0" departLane="best" departSpeed="max">
+        <route edges="in_w3 e_30_20 e_20_10 out_w1"/>
+    </vehicle>
+    <vehicle id="ambulance_17" type="ambulance" depart="39.4" departLane="best" departSpeed="max">
+        <route edges="in_n0 e_00_01 e_01_02 e_02_03 e_03_13 e_13_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_18" type="car" depart="39.7" departLane="best" departSpeed="max">
+        <route edges="in_w1 e_10_11 e_11_12 e_12_13 e_13_23 e_23_33 out_e3"/>
+    </vehicle>
+    <vehicle id="car_19" type="car" depart="40.2" departLane="best" departSpeed="max">
+        <route edges="in_n2 e_02_01 e_01_00 out_w0"/>
+    </vehicle>
+    <vehicle id="car_20" type="car" depart="41.0" departLane="best" departSpeed="max">
+        <route edges="in_s3 e_33_23 e_23_13 e_13_03 out_n3"/>
+    </vehicle>
+    <vehicle id="car_21" type="car" depart="41.2" departLane="best" departSpeed="max">
+        <route edges="in_w2 e_20_10 e_10_11 e_11_12 e_12_13 out_e1"/>
+    </vehicle>
+    <vehicle id="bus_22" type="bus" depart="41.9" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_13 e_13_03 e_03_02 out_n2"/>
+    </vehicle>
+    <vehicle id="ambulance_23" type="ambulance" depart="44.4" departLane="best" departSpeed="max">
+        <route edges="in_n3 e_03_02 e_02_12 e_12_22 e_22_32 out_s2"/>
+    </vehicle>
+    <vehicle id="bus_24" type="bus" depart="47.7" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_13 e_13_03 e_03_02 e_02_01 e_01_00 out_w0"/>
+    </vehicle>
+    <vehicle id="car_25" type="car" depart="48.1" departLane="best" departSpeed="max">
+        <route edges="in_e1 e_13_12 e_12_11 e_11_10 e_10_20 out_w2"/>
+    </vehicle>
+    <vehicle id="car_26" type="car" depart="48.2" departLane="best" departSpeed="max">
+        <route edges="in_n3 e_03_02 e_02_01 e_01_00 out_n0"/>
+    </vehicle>
+    <vehicle id="car_27" type="car" depart="49.5" departLane="best" departSpeed="max">
+        <route edges="in_n2 e_02_01 e_01_11 e_11_21 e_21_31 out_s1"/>
+    </vehicle>
+    <vehicle id="bus_28" type="bus" depart="50.0" departLane="best" departSpeed="max">
+        <route edges="in_w3 e_30_31 e_31_32 e_32_33 out_e3"/>
+    </vehicle>
+    <vehicle id="car_29" type="car" depart="52.1" departLane="best" departSpeed="max">
+        <route edges="in_w1 e_10_11 e_11_12 e_12_13 e_13_23 e_23_33 out_e3"/>
+    </vehicle>
+    <vehicle id="ambulance_30" type="ambulance" depart="56.6" departLane="best" departSpeed="max">
+        <route edges="in_w1 e_10_00 e_00_01 out_n1"/>
+    </vehicle>
+    <vehicle id="car_31" type="car" depart="56.8" departLane="best" departSpeed="max">
+        <route edges="in_e1 e_13_23 e_23_33 out_s3"/>
+    </vehicle>
+    <vehicle id="car_32" type="car" depart="60.6" departLane="best" departSpeed="max">
+        <route edges="in_e3 e_33_23 e_23_13 e_13_03 out_e0"/>
+    </vehicle>
+    <vehicle id="car_33" type="car" depart="61.2" departLane="best" departSpeed="max">
+        <route edges="in_s2 e_32_22 e_22_12 e_12_11 e_11_10 out_w1"/>
+    </vehicle>
+    <vehicle id="car_34" type="car" depart="65.7" departLane="best" departSpeed="max">
+        <route edges="in_n3 e_03_13 e_13_23 e_23_33 out_e3"/>
+    </vehicle>
+    <vehicle id="bus_35" type="bus" depart="66.6" departLane="best" departSpeed="max">
+        <route edges="in_w2 e_20_21 e_21_22 e_22_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_36" type="car" depart="68.1" departLane="best" departSpeed="max">
+        <route edges="in_s0 e_30_20 e_20_10 e_10_00 e_00_01 e_01_02 e_02_03 out_n3"/>
+    </vehicle>
+    <vehicle id="bus_37" type="bus" depart="68.3" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_22 e_22_21 e_21_20 e_20_30 out_s0"/>
+    </vehicle>
+    <vehicle id="car_38" type="car" depart="71.2" departLane="best" departSpeed="max">
+        <route edges="in_e3 e_33_23 e_23_13 e_13_03 out_e0"/>
+    </vehicle>
+    <vehicle id="car_39" type="car" depart="75.9" departLane="best" departSpeed="max">
+        <route edges="in_e0 e_03_13 e_13_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_40" type="car" depart="82.6" departLane="best" departSpeed="max">
+        <route edges="in_n3 e_03_13 e_13_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_41" type="car" depart="91.0" departLane="best" departSpeed="max">
+        <route edges="in_w3 e_30_31 e_31_32 e_32_33 out_e3"/>
+    </vehicle>
+    <vehicle id="car_42" type="car" depart="96.5" departLane="best" departSpeed="max">
+        <route edges="in_e1 e_13_23 e_23_33 out_e3"/>
+    </vehicle>
+    <vehicle id="car_43" type="car" depart="98.1" departLane="best" departSpeed="max">
+        <route edges="in_w2 e_20_10 e_10_00 out_n0"/>
+    </vehicle>
+    <vehicle id="car_44" type="car" depart="99.4" departLane="best" departSpeed="max">
+        <route edges="in_w3 e_30_20 e_20_21 e_21_22 e_22_23 out_e2"/>
+    </vehicle>
+    <vehicle id="bus_45" type="bus" depart="100.3" departLane="best" departSpeed="max">
+        <route edges="in_e1 e_13_03 e_03_02 e_02_01 e_01_00 out_w0"/>
+    </vehicle>
+    <vehicle id="car_46" type="car" depart="103.9" departLane="best" departSpeed="max">
+        <route edges="in_e1 e_13_12 e_12_22 e_22_32 out_s2"/>
+    </vehicle>
+    <vehicle id="car_47" type="car" depart="106.1" departLane="best" departSpeed="max">
+        <route edges="in_n1 e_01_02 e_02_03 out_e0"/>
+    </vehicle>
+    <vehicle id="car_48" type="car" depart="108.7" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_22 e_22_21 e_21_20 out_w2"/>
+    </vehicle>
+    <vehicle id="bus_49" type="bus" depart="109.6" departLane="best" departSpeed="max">
+        <route edges="in_e3 e_33_32 e_32_31 e_31_30 out_w3"/>
+    </vehicle>
+    <vehicle id="car_50" type="car" depart="111.3" departLane="best" departSpeed="max">
+        <route edges="in_e1 e_13_12 e_12_22 e_22_32 out_s2"/>
+    </vehicle>
+    <vehicle id="ambulance_51" type="ambulance" depart="114.4" departLane="best" departSpeed="max">
+        <route edges="in_s2 e_32_31 e_31_30 out_w3"/>
+    </vehicle>
+    <vehicle id="bus_52" type="bus" depart="115.1" departLane="best" departSpeed="max">
+        <route edges="in_s0 e_30_20 e_20_10 e_10_00 e_00_01 e_01_02 out_n2"/>
+    </vehicle>
+    <vehicle id="bus_53" type="bus" depart="115.2" departLane="best" departSpeed="max">
+        <route edges="in_s1 e_31_21 e_21_11 e_11_01 e_01_02 e_02_03 out_n3"/>
+    </vehicle>
+    <vehicle id="car_54" type="car" depart="116.6" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_13 e_13_03 out_e0"/>
+    </vehicle>
+    <vehicle id="car_55" type="car" depart="117.0" departLane="best" departSpeed="max">
+        <route edges="in_e3 e_33_23 e_23_13 out_e1"/>
+    </vehicle>
+    <vehicle id="car_56" type="car" depart="118.0" departLane="best" departSpeed="max">
+        <route edges="in_s0 e_30_20 e_20_21 e_21_22 e_22_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_57" type="car" depart="121.8" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_22 e_22_21 e_21_20 e_20_30 out_w3"/>
+    </vehicle>
+    <vehicle id="bus_58" type="bus" depart="123.2" departLane="best" departSpeed="max">
+        <route edges="in_s1 e_31_21 e_21_22 e_22_23 out_e2"/>
+    </vehicle>
+    <vehicle id="car_59" type="car" depart="125.7" departLane="best" departSpeed="max">
+        <route edges="in_e0 e_03_13 e_13_23 e_23_33 out_s3"/>
+    </vehicle>
+    <vehicle id="car_60" type="car" depart="126.8" departLane="best" departSpeed="max">
+        <route edges="in_e3 e_33_32 e_32_31 e_31_30 out_w3"/>
+    </vehicle>
+    <vehicle id="bus_61" type="bus" depart="131.2" departLane="best" departSpeed="max">
+        <route edges="in_e3 e_33_32 e_32_31 e_31_30 out_w3"/>
+    </vehicle>
+    <vehicle id="ambulance_62" type="ambulance" depart="131.4" departLane="best" departSpeed="max">
+        <route edges="in_n2 e_02_01 e_01_00 out_w0"/>
+    </vehicle>
+    <vehicle id="car_63" type="car" depart="132.6" departLane="best" departSpeed="max">
+        <route edges="in_w3 e_30_20 e_20_10 e_10_00 out_n0"/>
+    </vehicle>
+    <vehicle id="car_64" type="car" depart="139.7" departLane="best" departSpeed="max">
+        <route edges="in_s0 e_30_20 e_20_10 e_10_00 e_00_01 e_01_02 e_02_03 out_e0"/>
+    </vehicle>
+    <vehicle id="ambulance_65" type="ambulance" depart="145.0" departLane="best" departSpeed="max">
+        <route edges="in_n0 e_00_01 e_01_02 e_02_03 e_03_13 e_13_23 e_23_33 out_s3"/>
+    </vehicle>
+    <vehicle id="car_66" type="car" depart="145.3" departLane="best" departSpeed="max">
+        <route edges="in_w1 e_10_20 e_20_30 out_s0"/>
+    </vehicle>
+    <vehicle id="ambulance_67" type="ambulance" depart="145.7" departLane="best" departSpeed="max">
+        <route edges="in_e2 e_23_22 e_22_21 e_21_20 e_20_30 out_w3"/>
+    </vehicle>
+    <vehicle id="car_68" type="car" depart="149.3" departLane="best" departSpeed="max">
+        <route edges="in_n0 e_00_01 e_01_11 e_11_21 e_21_31 out_s1"/>
+    </vehicle>
+    <vehicle id="ambulance_69" type="ambulance" depart="151.7" departLane="best" departSpeed="max">
+        <route edges="in_s3 e_33_32 e_32_31 out_s1"/>
+    </vehicle>
+    <vehicle id="car_70" type="car" depart="152.5" departLane="best" departSpeed="max">
+        <route edges="in_w1 e_10_11 e_11_12 e_12_13 e_13_23 out_e2"/>
+    </vehicle>
+    <vehicle id="ambulance_71" type="ambulance" depart="155.1" departLane="best" departSpeed="max">
+        <route edges="in_s3 e_33_32 e_32_31 e_31_30 out_w3"/>
+    </vehicle>
+    <vehicle id="car_72" type="car" depart="157.7" departLane="best" departSpeed="max">
+        <route edges="in_e1 e_13_12 e_12_11 e_11_10 e_10_20 e_20_30 out_w3"/>
+    </vehicle>
+    <vehicle id="car_73" type="car" depart="160.6" departLane="best" departSpeed="max">
+        <route edges="in_n3 e_03_13 e_13_23 e_23_33 out_s3"/>
+    </vehicle>
+    <vehicle id="ambulance_74" type="ambulance" depart="164.6" departLane="best" departSpeed="max">
+        <route edges="in_w1 e_10_11 e_11_21 e_21_31 out_s1"/>
+    </vehicle>
+    <vehicle id="car_75" type="car" depart="168.6" departLane="best" departSpeed="max">
+        <route edges="in_n3 e_03_02 e_02_01 e_01_00 e_00_10 e_10_20 out_w2"/>
+    </vehicle>
+    <vehicle id="bus_76" type="bus" depart="169.7" departLane="best" departSpeed="max">
+        <route edges="in_n1 e_01_00 e_00_10 e_10_20 e_20_30 out_w3"/>
+    </vehicle>
+    <vehicle id="car_77" type="car" depart="172.3" departLane="best" departSpeed="max">
+        <route edges="in_s2 e_32_22 e_22_12 e_12_11 e_11_10 out_w1"/>
+    </vehicle>
+    <vehicle id="car_78" type="car" depart="175.2" departLane="best" departSpeed="max">
+        <route edges="in_n3 e_03_02 e_02_01 e_01_00 out_n0"/>
+    </vehicle>
+    <vehicle id="bus_79" type="bus" depart="178.1" departLane="best" departSpeed="max">
+        <route edges="in_e3 e_33_23 e_23_13 e_13_03 out_n3"/>
+    </vehicle>
 </routes>

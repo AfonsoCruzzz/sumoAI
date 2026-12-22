@@ -1,12 +1,11 @@
 <edges>
-  <!-- Horizontais, linha 0 (topo) -->
+  <!-- Horizontais, linha 0 -->
   <edge id="e_00_01" from="n00" to="n01" numLanes="1" speed="13.9"/>
   <edge id="e_01_00" from="n01" to="n00" numLanes="1" speed="13.9"/>
   <edge id="e_01_02" from="n01" to="n02" numLanes="1" speed="13.9"/>
   <edge id="e_02_01" from="n02" to="n01" numLanes="1" speed="13.9"/>
   <edge id="e_02_03" from="n02" to="n03" numLanes="1" speed="13.9"/>
   <edge id="e_03_02" from="n03" to="n02" numLanes="1" speed="13.9"/>
-
   <!-- Horizontais, linha 1 -->
   <edge id="e_10_11" from="n10" to="n11" numLanes="1" speed="13.9"/>
   <edge id="e_11_10" from="n11" to="n10" numLanes="1" speed="13.9"/>
@@ -14,7 +13,6 @@
   <edge id="e_12_11" from="n12" to="n11" numLanes="1" speed="13.9"/>
   <edge id="e_12_13" from="n12" to="n13" numLanes="1" speed="13.9"/>
   <edge id="e_13_12" from="n13" to="n12" numLanes="1" speed="13.9"/>
-
   <!-- Horizontais, linha 2 -->
   <edge id="e_20_21" from="n20" to="n21" numLanes="1" speed="13.9"/>
   <edge id="e_21_20" from="n21" to="n20" numLanes="1" speed="13.9"/>
@@ -22,15 +20,13 @@
   <edge id="e_22_21" from="n22" to="n21" numLanes="1" speed="13.9"/>
   <edge id="e_22_23" from="n22" to="n23" numLanes="1" speed="13.9"/>
   <edge id="e_23_22" from="n23" to="n22" numLanes="1" speed="13.9"/>
-
-  <!-- Horizontais, linha 3 (baixo) -->
+  <!-- Horizontais, linha 3 -->
   <edge id="e_30_31" from="n30" to="n31" numLanes="1" speed="13.9"/>
   <edge id="e_31_30" from="n31" to="n30" numLanes="1" speed="13.9"/>
   <edge id="e_31_32" from="n31" to="n32" numLanes="1" speed="13.9"/>
   <edge id="e_32_31" from="n32" to="n31" numLanes="1" speed="13.9"/>
   <edge id="e_32_33" from="n32" to="n33" numLanes="1" speed="13.9"/>
   <edge id="e_33_32" from="n33" to="n32" numLanes="1" speed="13.9"/>
-
   <!-- Verticais, coluna 0 -->
   <edge id="e_00_10" from="n00" to="n10" numLanes="1" speed="13.9"/>
   <edge id="e_10_00" from="n10" to="n00" numLanes="1" speed="13.9"/>
@@ -38,7 +34,6 @@
   <edge id="e_20_10" from="n20" to="n10" numLanes="1" speed="13.9"/>
   <edge id="e_20_30" from="n20" to="n30" numLanes="1" speed="13.9"/>
   <edge id="e_30_20" from="n30" to="n20" numLanes="1" speed="13.9"/>
-
   <!-- Verticais, coluna 1 -->
   <edge id="e_01_11" from="n01" to="n11" numLanes="1" speed="13.9"/>
   <edge id="e_11_01" from="n11" to="n01" numLanes="1" speed="13.9"/>
@@ -46,7 +41,6 @@
   <edge id="e_21_11" from="n21" to="n11" numLanes="1" speed="13.9"/>
   <edge id="e_21_31" from="n21" to="n31" numLanes="1" speed="13.9"/>
   <edge id="e_31_21" from="n31" to="n21" numLanes="1" speed="13.9"/>
-
   <!-- Verticais, coluna 2 -->
   <edge id="e_02_12" from="n02" to="n12" numLanes="1" speed="13.9"/>
   <edge id="e_12_02" from="n12" to="n02" numLanes="1" speed="13.9"/>
@@ -54,7 +48,6 @@
   <edge id="e_22_12" from="n22" to="n12" numLanes="1" speed="13.9"/>
   <edge id="e_22_32" from="n22" to="n32" numLanes="1" speed="13.9"/>
   <edge id="e_32_22" from="n32" to="n22" numLanes="1" speed="13.9"/>
-
   <!-- Verticais, coluna 3 -->
   <edge id="e_03_13" from="n03" to="n13" numLanes="1" speed="13.9"/>
   <edge id="e_13_03" from="n13" to="n03" numLanes="1" speed="13.9"/>
@@ -62,4 +55,38 @@
   <edge id="e_23_13" from="n23" to="n13" numLanes="1" speed="13.9"/>
   <edge id="e_23_33" from="n23" to="n33" numLanes="1" speed="13.9"/>
   <edge id="e_33_23" from="n33" to="n23" numLanes="1" speed="13.9"/>
+  <!-- Estradas externas de entrada/saida (North/South) -->
+  <edge id="in_n0"  from="ext_n0" to="n00" numLanes="1" speed="13.9"/>
+  <edge id="out_n0" from="n00" to="ext_n0" numLanes="1" speed="13.9"/>
+  <edge id="in_s0"  from="ext_s0" to="n30" numLanes="1" speed="13.9"/>
+  <edge id="out_s0" from="n30" to="ext_s0" numLanes="1" speed="13.9"/>
+  <edge id="in_n1"  from="ext_n1" to="n01" numLanes="1" speed="13.9"/>
+  <edge id="out_n1" from="n01" to="ext_n1" numLanes="1" speed="13.9"/>
+  <edge id="in_s1"  from="ext_s1" to="n31" numLanes="1" speed="13.9"/>
+  <edge id="out_s1" from="n31" to="ext_s1" numLanes="1" speed="13.9"/>
+  <edge id="in_n2"  from="ext_n2" to="n02" numLanes="1" speed="13.9"/>
+  <edge id="out_n2" from="n02" to="ext_n2" numLanes="1" speed="13.9"/>
+  <edge id="in_s2"  from="ext_s2" to="n32" numLanes="1" speed="13.9"/>
+  <edge id="out_s2" from="n32" to="ext_s2" numLanes="1" speed="13.9"/>
+  <edge id="in_n3"  from="ext_n3" to="n03" numLanes="1" speed="13.9"/>
+  <edge id="out_n3" from="n03" to="ext_n3" numLanes="1" speed="13.9"/>
+  <edge id="in_s3"  from="ext_s3" to="n33" numLanes="1" speed="13.9"/>
+  <edge id="out_s3" from="n33" to="ext_s3" numLanes="1" speed="13.9"/>
+  <!-- Estradas externas de entrada/saida (West/East) -->
+  <edge id="in_w0"  from="ext_w0" to="n00" numLanes="1" speed="13.9"/>
+  <edge id="out_w0" from="n00" to="ext_w0" numLanes="1" speed="13.9"/>
+  <edge id="in_e0"  from="ext_e0" to="n03" numLanes="1" speed="13.9"/>
+  <edge id="out_e0" from="n03" to="ext_e0" numLanes="1" speed="13.9"/>
+  <edge id="in_w1"  from="ext_w1" to="n10" numLanes="1" speed="13.9"/>
+  <edge id="out_w1" from="n10" to="ext_w1" numLanes="1" speed="13.9"/>
+  <edge id="in_e1"  from="ext_e1" to="n13" numLanes="1" speed="13.9"/>
+  <edge id="out_e1" from="n13" to="ext_e1" numLanes="1" speed="13.9"/>
+  <edge id="in_w2"  from="ext_w2" to="n20" numLanes="1" speed="13.9"/>
+  <edge id="out_w2" from="n20" to="ext_w2" numLanes="1" speed="13.9"/>
+  <edge id="in_e2"  from="ext_e2" to="n23" numLanes="1" speed="13.9"/>
+  <edge id="out_e2" from="n23" to="ext_e2" numLanes="1" speed="13.9"/>
+  <edge id="in_w3"  from="ext_w3" to="n30" numLanes="1" speed="13.9"/>
+  <edge id="out_w3" from="n30" to="ext_w3" numLanes="1" speed="13.9"/>
+  <edge id="in_e3"  from="ext_e3" to="n33" numLanes="1" speed="13.9"/>
+  <edge id="out_e3" from="n33" to="ext_e3" numLanes="1" speed="13.9"/>
 </edges>
