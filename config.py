@@ -1,36 +1,74 @@
 # config.py
+import os
+import shutil
 
-XMPP_DOMAIN = "localhost"
-AGENT_PASSWORD = "1234"   # dev only
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+OUTPUT_DIR = os.getenv("OUTPUT_DIR", os.path.join(BASE_DIR, "outputs"))
 
-# Ficheiros do SUMO
-NET_FILE = "sumo_files/net.net.xml"
-SUMO_CONFIG = "sumo_files/grid4x4.sumocfg"
-ROUTES_FILE = "sumo_files/routes_auto.rou.xml"
+XMPP_DOMAIN = os.getenv("XMPP_DOMAIN", "localhost")
+XMPP_PORT = int(os.getenv("XMPP_PORT", "5222"))
+AGENT_PASSWORD = os.getenv("AGENT_PASSWORD", "1234")  # dev only
+
+# Ficheiros do SUMO (caminhos absolutos relativos à raiz do projeto)
+NET_FILE = os.getenv("NET_FILE", os.path.join(BASE_DIR, "sumo_files", "net.net.xml"))
+SUMO_CONFIG = os.getenv("SUMO_CONFIG", os.path.join(BASE_DIR, "sumo_files", "grid4x4.sumocfg"))
+ROUTES_FILE = os.getenv("ROUTES_FILE", os.path.join(BASE_DIR, "sumo_files", "routes_auto.rou.xml"))
+SUMO_BINARY = os.getenv("SUMO_BINARY", "sumo-gui")
+
+# Ficheiros de saída (fora da raiz, ignorados no git)
+GLOBAL_CSV = os.path.join(OUTPUT_DIR, "global_metrics.csv")
+TRIPS_CSV = os.path.join(OUTPUT_DIR, "completed_trips.csv")
+EMERGENCY_CSV = os.path.join(OUTPUT_DIR, "emergency_trips.csv")
+DISRUPTION_CSV = os.path.join(OUTPUT_DIR, "disruption_stats.csv")
+DISRUPTION_LOG = os.path.join(OUTPUT_DIR, "disruption_events.log")
+MODEL_FILE = os.getenv("MODEL_FILE", os.path.join(OUTPUT_DIR, "traffic_brain.joblib"))
+TRACE_FILE = os.getenv("SIM_TRACE_FILE", os.path.join(OUTPUT_DIR, "sim_trace.jsonl"))
 
 # Simulação
-SIM_MAX_STEPS = 5000      # nº máximo de steps
-STEP_SLEEP = 1.0          # segundos reais entre steps (1.0 ≈ tempo real)
+SIM_MAX_STEPS = int(os.getenv("SIM_MAX_STEPS", "5000"))
+STEP_SLEEP = float(os.getenv("STEP_SLEEP", "1.0"))
 
 # Parâmetros dos semáforos
-MIN_GREEN_TIME = 3.0      # O semáforo deve ficar verde pelo menos 3s
-MAX_GREEN_TIME = 20.0     # Se houver trânsito contínuo, cede a vez ao fim de 20s
-YELLOW_TIME = 2.0         # Tempo de amarelo (gerido pelo SUMO, mas considerado na lógica)
+MIN_GREEN_TIME = float(os.getenv("MIN_GREEN_TIME", "3.0"))
+MAX_GREEN_TIME = float(os.getenv("MAX_GREEN_TIME", "20.0"))
+YELLOW_TIME = float(os.getenv("YELLOW_TIME", "2.0"))
+AGING_BOOST_AFTER_S = float(os.getenv("AGING_BOOST_AFTER_S", "12.0"))
+AGING_WEIGHT = float(os.getenv("AGING_WEIGHT", "18.0"))
 
-# TLS default para os veículos (por agora, usado quando criamos VehicleAgents)
-DEFAULT_TARGET_TLS = "n11"
+# TLS default para veículos
+DEFAULT_TARGET_TLS = os.getenv("DEFAULT_TARGET_TLS", "n11")
 
 # Parâmetros de geração de rotas
-ROUTE_GEN_END_TIME = 3600     # carros até ao segundo 3600 da simulação
-ROUTE_GEN_SEED = 42           # para resultados reprodutíveis
-VEH_PER_HOUR = 5000            # densidade aproximada (podes ajustar)
+ROUTE_GEN_END_TIME = int(os.getenv("ROUTE_GEN_END_TIME", "3600"))
+ROUTE_GEN_SEED = int(os.getenv("ROUTE_GEN_SEED", "42"))
+VEH_PER_HOUR = int(os.getenv("VEH_PER_HOUR", "5000"))
 
-# --- NOVOS PARÂMETROS DE PICO ---
-PEAK_INTERVAL = 60            # Segundos de intervalo entre picos (Cooldown)
-PEAK_DURATION = 20            # Duração da hora de pico
-PEAK_FACTOR = 5.0             # Multiplicador de tráfego (5x mais carros!)
+# Parâmetros de pico
+PEAK_INTERVAL = int(os.getenv("PEAK_INTERVAL", "60"))
+PEAK_DURATION = int(os.getenv("PEAK_DURATION", "20"))
+PEAK_FACTOR = float(os.getenv("PEAK_FACTOR", "5.0"))
 
-# --- NOVO: EMERGÊNCIA ---
-EMERGENCY_PROB = 0.05  # 5% dos carros são ambulâncias
+# Emergência
+EMERGENCY_PROB = float(os.getenv("EMERGENCY_PROB", "0.05"))
 
-SCENARIO = 3
+# Cenário: 1 = fixo, 2 = leilões P2P, 3 = leilões P2P + DisruptionAgent ML + Onda Verde
+SCENARIO = int(os.getenv("SCENARIO", "3"))
+
+
+def ensure_output_dir() -> str:
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    return OUTPUT_DIR
+
+
+def resolve_sumo_binary(preferred: str | None = None) -> str:
+    target = preferred or SUMO_BINARY
+    if target == "sumo-gui" and os.name == "posix" and not os.environ.get("DISPLAY"):
+        headless = shutil.which("sumo")
+        if headless:
+            return headless
+    binary = shutil.which(target) or shutil.which("sumo") or shutil.which("sumo-gui")
+    if not binary:
+        raise RuntimeError(
+            f"Não encontrei '{target}', 'sumo' nem 'sumo-gui' no PATH."
+        )
+    return binary

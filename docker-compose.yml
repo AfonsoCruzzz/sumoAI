@@ -1,0 +1,10 @@
+services:
+  dashboard:
+    build: .
+    container_name: sumoai-dashboard
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dados:/app/dados:ro
+      - ./outputs:/app/outputs:ro
+    restart: unless-stopped

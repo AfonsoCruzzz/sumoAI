@@ -8,10 +8,17 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+.pytest_cache/
 
-# Configs locais
+# Artefactos gerados pela simulação / ML
+outputs/
 *.log
 *.sqlite3
+*.csv
+*.pkl
+*.joblib
+*.jsonl
+dados/*.png
 
 # VS Code
 .vscode/

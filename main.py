@@ -1,176 +1,165 @@
-import time
+# main.py
 import asyncio
+import socket
+import sys
+
 import traci
-import os
-from spade import wait_until_finished
 
-# --- IMPORTAR CONFIGURAÇÕES ---
+from agents.disruption_agent import DisruptionAgent
+from agents.signal_agent import SignalAgent
 from config import (
-    NET_FILE, SUMO_CONFIG, XMPP_DOMAIN, AGENT_PASSWORD, 
-    ROUTE_GEN_END_TIME, ROUTE_GEN_SEED, SCENARIO
+    AGENT_PASSWORD,
+    NET_FILE,
+    SCENARIO,
+    SUMO_CONFIG,
+    XMPP_DOMAIN,
+    XMPP_PORT,
+    ensure_output_dir,
 )
-
-# --- IMPORTAR UTILITÁRIOS ---
-from sumo_utils import get_network_boundaries, analyze_intersection_topology
+from environment.environment_agent import EnvironmentAgent
+from sumo_utils import analyze_intersection_topology, get_network_boundaries
 from traffic_generator import TrafficGenerator
 
-# --- IMPORTAR AGENTES ---
-from environment.environment_agent import EnvironmentAgent
-from agents.signal_agent import SignalAgent
-from agents.disruption_agent import DisruptionAgent
 
-async def main():
-    print(f"\n=== A INICIAR SIMULAÇÃO DE TRÁFEGO (CENÁRIO {SCENARIO}) ===\n")
+def _check_xmpp_server(host: str, port: int, timeout: float = 2.0) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
 
-    # ------------------------------------------------------------------
-    # 1. ANÁLISE ESTÁTICA DA REDE (Sem abrir o SUMO GUI ainda)
-    # ------------------------------------------------------------------
-    print(f"-> [1/4] A detetar fronteiras da rede em: {NET_FILE}")
-    sources, sinks, forbidden_pairs = get_network_boundaries(NET_FILE)
-    
-    # Criar conjunto de arestas protegidas (Onde nascem/morrem carros)
-    # O DisruptionAgent NUNCA pode bloquear estas estradas.
-    protected_edges = set(sources + sinks)
-    print(f"   * {len(protected_edges)} arestas marcadas como protegidas.")
 
-    # Inicializar o Gerador de Tráfego
-    tg = TrafficGenerator(sources, sinks, forbidden_pairs)
-
-    # ------------------------------------------------------------------
-    # 2. BOOTSTRAP SUMO & ANÁLISE DE TOPOLOGIA (Pre-Run)
-    # ------------------------------------------------------------------
-    print("-> [2/4] A analisar topologia dos cruzamentos (Bootstrap)...")
-    
-    # Iniciamos o SUMO brevemente apenas para ler a API e configurar os agentes
-    # Usamos 'sumo' (sem GUI) para ser rápido.
-    traci.start(["sumo", "-c", SUMO_CONFIG])
-    
-    tls_ids = traci.trafficlight.getIDList()
-    
-    # Estruturas para guardar configurações dos agentes
-    signal_agents_config = []
-    tls_edge_map = {} # Mapa: { tls_id: [edge_A, edge_B...] } para o DisruptionAgent
+def _build_downstream_map(tls_ids) -> dict[str, list[str]]:
+    """Mapeia cada edge de entrada num TLS para os JIDs das arestas de saída controladas por outro TLS."""
+    edge_to_tls: dict[str, list[str]] = {}
+    out_edges_by_tls_edge: dict[tuple[str, str], set[str]] = {}
 
     for tls_id in tls_ids:
-        # Analisa quem são os vizinhos, as entradas, saídas e tipos de viragem
-        topology = analyze_intersection_topology(tls_id)
-        
-        # Guardar dados para o DisruptionAgent (Saber que edges têm semáforos)
-        controlled_edges = list(topology.keys())
-        tls_edge_map[tls_id] = controlled_edges
+        links = traci.trafficlight.getControlledLinks(tls_id)
+        for lg in links:
+            if not lg:
+                continue
+            in_edge = traci.lane.getEdgeID(lg[0][0])
+            out_edge = traci.lane.getEdgeID(lg[0][1])
+            edge_to_tls.setdefault(in_edge, [])
+            if tls_id not in edge_to_tls[in_edge]:
+                edge_to_tls[in_edge].append(tls_id)
+            out_edges_by_tls_edge.setdefault((tls_id, in_edge), set()).add(out_edge)
 
-        # Preparar configuração para criar o SignalAgent depois
-        # (Só criamos se o Cenário for >= 2)
-        if SCENARIO >= 2:
-            for edge_id, data in topology.items():
-                signal_agents_config.append({
-                    "jid": f"{edge_id}_{tls_id}@{XMPP_DOMAIN}",
-                    "tls_id": tls_id,
-                    "edge_id": edge_id,
-                    "indexes": data["indexes"],
-                    "partner_jid": f"{data['partner']}_{tls_id}@{XMPP_DOMAIN}" if data['partner'] else None,
-                    "neighbors_jids": [f"{n}_{tls_id}@{XMPP_DOMAIN}" for n in data["neighbors"]],
-                    "direction": data["direction"],
-                    "turn_types": data["turn_types"]
-                })
+    downstream_jids: dict[str, list[str]] = {}
+    for (tls_id, in_edge), out_edges in out_edges_by_tls_edge.items():
+        targets = []
+        for oe in out_edges:
+            for next_tls in edge_to_tls.get(oe, []):
+                if next_tls != tls_id:
+                    targets.append(f"{oe}_{next_tls}@{XMPP_DOMAIN}")
+        downstream_jids[f"{in_edge}_{tls_id}"] = sorted(set(targets))
+    return downstream_jids
 
-    # Fechar esta instância preliminar do SUMO
-    traci.close()
-    print("   * Topologia mapeada. SUMO fechado temporariamente.")
 
-    # ------------------------------------------------------------------
-    # 3. INICIALIZAÇÃO DE AGENTES (ORDEM CRÍTICA PARA EVITAR ERROS)
-    # ------------------------------------------------------------------
-    print("-> [3/4] A iniciar Agentes SPADE...")
-    
+async def main():
+    ensure_output_dir()
+    if not _check_xmpp_server(XMPP_DOMAIN, XMPP_PORT):
+        print(
+            f"[ERRO] Servidor XMPP inacessível em {XMPP_DOMAIN}:{XMPP_PORT}. "
+            "Arranca primeiro: pyjabber --database_in_memory --host localhost"
+        )
+        sys.exit(1)
+
+    print(f"\n=== A INICIAR SIMULAÇÃO DE TRÁFEGO (CENÁRIO {SCENARIO}) ===\n")
+
+    sources, sinks, forbidden_pairs = get_network_boundaries(NET_FILE)
+    protected_edges = set(sources + sinks)
+    tg = TrafficGenerator(sources, sinks, forbidden_pairs)
+
+    traci.start(["sumo", "-c", SUMO_CONFIG, "--no-step-log"])
+    try:
+        tls_ids = list(traci.trafficlight.getIDList())
+        downstream_map = _build_downstream_map(tls_ids)
+        signal_agents_config = []
+        tls_edge_map = {}
+
+        for tls_id in tls_ids:
+            topology = analyze_intersection_topology(tls_id)
+            tls_edge_map[tls_id] = list(topology.keys())
+
+            if SCENARIO >= 2:
+                for edge_id, data in topology.items():
+                    key = f"{edge_id}_{tls_id}"
+                    signal_agents_config.append({
+                        "jid": f"{key}@{XMPP_DOMAIN}",
+                        "tls_id": tls_id,
+                        "edge_id": edge_id,
+                        "indexes": data["indexes"],
+                        "partner_jid": (
+                            f"{data['partner']}_{tls_id}@{XMPP_DOMAIN}"
+                            if data["partner"] else None
+                        ),
+                        "neighbors_jids": [
+                            f"{n}_{tls_id}@{XMPP_DOMAIN}" for n in data["neighbors"]
+                        ],
+                        "downstream_jids": downstream_map.get(key, []),
+                        "direction": data["direction"],
+                        "turn_types": data["turn_types"],
+                    })
+    finally:
+        traci.close()
+
     signal_agents = []
     disruption_agent = None
+    env_agent = None
 
-    # --- PASSO 1: O CHEFE (DISRUPTION) ENTRA PRIMEIRO ---
-    if SCENARIO == 3:
-        print("   * A iniciar Agente de Gestão de Disrupção (ML)...")
-        disruption_jid = f"disruption@{XMPP_DOMAIN}"
-        disruption_agent = DisruptionAgent(
-            disruption_jid, 
-            AGENT_PASSWORD, 
-            protected_edges=protected_edges, 
-            tls_edge_map=tls_edge_map
-        )
-        await disruption_agent.start(auto_register=True)
-        
-        # --- A CURA PARA O ERRO ---
-        # Esperar 5 segundos REAIS para garantir que o SPADE registou 
-        # o UniversalHandler antes de qualquer outra pessoa falar.
-        print("   ... a aguardar 5s para inicialização completa do ML ...")
-        await asyncio.sleep(5.0) 
-        print("   -> Disruption Agent PRONTO e à escuta.")
-
-    # --- PASSO 2: AGENTES DE SEMÁFOROS (Sinais) ---
-    if SCENARIO >= 2:
-        print(f"   * A criar {len(signal_agents_config)} Agentes de Semáforo Inteligente...")
-        for conf in signal_agents_config:
-            ag = SignalAgent(
-                conf["jid"], 
-                AGENT_PASSWORD,
-                tls_id=conf["tls_id"],
-                edge_id=conf["edge_id"],
-                indexes=conf["indexes"],
-                partner_jid=conf["partner_jid"],
-                neighbors_jids=conf["neighbors_jids"],
-                direction=conf["direction"],
-                turn_types=conf["turn_types"]
-            )
-            await ag.start(auto_register=True)
-            signal_agents.append(ag)
-        
-        # Pequena pausa para os sinais se ligarem ao XMPP
-        await asyncio.sleep(2.0)
-    else:
-        print("   * [CENÁRIO 1] A usar Semáforos Fixos (Lógica nativa do SUMO).")
-
-    # --- PASSO 3: AMBIENTE (Environment) ---
-    # O EnvironmentAgent é quem reabre o SUMO com GUI e corre a simulação
-    print("   * A iniciar Agente de Ambiente (Sensor & Metrics)...")
-    env_jid = f"env@{XMPP_DOMAIN}"
-    env_agent = EnvironmentAgent(env_jid, AGENT_PASSWORD, tls_ids, traffic_generator=tg)
-    await env_agent.start(auto_register=True)
-
-    # ------------------------------------------------------------------
-    # 4. EXECUÇÃO E MONITORIZAÇÃO
-    # ------------------------------------------------------------------
-    print("\n-> [4/4] SIMULAÇÃO A DECORRER... (Ctrl+C para parar)")
-    
     try:
-        # Loop principal: Mantém o script vivo enquanto o Environment estiver a correr
+        if SCENARIO == 3:
+            disruption_agent = DisruptionAgent(
+                f"disruption@{XMPP_DOMAIN}",
+                AGENT_PASSWORD,
+                protected_edges=protected_edges,
+                tls_edge_map=tls_edge_map,
+            )
+            await disruption_agent.start(auto_register=True)
+            await asyncio.wait_for(disruption_agent.ready_event.wait(), timeout=10.0)
+            print("   -> DisruptionAgent pronto (handshake concluído).")
+
+        if SCENARIO >= 2:
+            for conf in signal_agents_config:
+                ag = SignalAgent(
+                    conf["jid"],
+                    AGENT_PASSWORD,
+                    tls_id=conf["tls_id"],
+                    edge_id=conf["edge_id"],
+                    indexes=conf["indexes"],
+                    partner_jid=conf["partner_jid"],
+                    neighbors_jids=conf["neighbors_jids"],
+                    downstream_jids=conf["downstream_jids"],
+                    direction=conf["direction"],
+                    turn_types=conf["turn_types"],
+                )
+                await ag.start(auto_register=True)
+                signal_agents.append(ag)
+
+        env_agent = EnvironmentAgent(
+            f"env@{XMPP_DOMAIN}", AGENT_PASSWORD, tls_ids, traffic_generator=tg
+        )
+        await env_agent.start(auto_register=True)
+
+        print("\n-> Simulação a decorrer... (Ctrl+C para parar)")
         while env_agent.is_alive():
             await asyncio.sleep(1)
-            
-            # Verificar se os agentes críticos ainda estão vivos
             if disruption_agent and not disruption_agent.is_alive():
-                print("AVISO: DisruptionAgent morreu inesperadamente!")
-                
+                print("AVISO: DisruptionAgent terminou inesperadamente!")
     except KeyboardInterrupt:
-        print("\n\n!!! INTERRUPÇÃO DO UTILIZADOR DETETADA !!!")
+        print("\nInterrupção manual detetada.")
     finally:
-        print("\n=== A ENCERRAR SISTEMA ===")
-        
-        # 1. Parar Ambiente (Fecha SUMO e grava CSVs finais)
-        if env_agent:
-            print("-> A parar Environment...")
+        if env_agent and env_agent.is_alive():
             await env_agent.stop()
-        
-        # 2. Parar Disruption Agent (Grava modelo ML e Logs)
-        if disruption_agent:
-            print("-> A parar Disruption Agent (A guardar cérebro ML)...")
+        if disruption_agent and disruption_agent.is_alive():
             await disruption_agent.stop()
-            
-        # 3. Parar Agentes de Sinal
-        if signal_agents:
-            print(f"-> A parar {len(signal_agents)} Agentes de Sinal...")
-            for ag in signal_agents:
+        for ag in signal_agents:
+            if ag.is_alive():
                 await ag.stop()
+        print("=== CONCLUÍDO. ===")
 
-        print("=== CONCLUÍDO. VERIFICA OS FICHEIROS CSV/LOGS. ===")
 
 if __name__ == "__main__":
     asyncio.run(main())
