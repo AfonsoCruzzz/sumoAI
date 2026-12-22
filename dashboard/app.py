@@ -126,6 +126,26 @@ def _load_trace() -> list[dict]:
     return []
 
 
+def _load_safety_events() -> list[dict]:
+    path = os.path.join(OUTPUT_DIR, "safety_events.csv")
+    if not os.path.exists(path):
+        return []
+    events = []
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        for r in csv.DictReader(f):
+            events.append({
+                "step": int(_safe_float(r.get("Step"))),
+                "type": r.get("Type", ""),
+                "veh": r.get("VehicleID", ""),
+                "other": r.get("OtherID", ""),
+                "val": _safe_float(r.get("Value")),
+                "x": _safe_float(r.get("X")),
+                "y": _safe_float(r.get("Y")),
+                "lane": r.get("Lane", ""),
+            })
+    return events
+
+
 class DashboardHandler(BaseHTTPRequestHandler):
     def _send_json(self, payload, status=200):
         raw = json.dumps(payload).encode("utf-8")
@@ -152,6 +172,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({"runs": _load_runs_summary()})
         elif self.path == "/api/trace":
             self._send_json({"frames": _load_trace()})
+        elif self.path == "/api/safety":
+            self._send_json({"events": _load_safety_events()})
         else:
             self._send_json({"error": "not found"}, status=404)
 

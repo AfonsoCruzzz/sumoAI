@@ -23,10 +23,16 @@ DISRUPTION_CSV = os.path.join(OUTPUT_DIR, "disruption_stats.csv")
 DISRUPTION_LOG = os.path.join(OUTPUT_DIR, "disruption_events.log")
 MODEL_FILE = os.getenv("MODEL_FILE", os.path.join(OUTPUT_DIR, "traffic_brain.joblib"))
 TRACE_FILE = os.getenv("SIM_TRACE_FILE", os.path.join(OUTPUT_DIR, "sim_trace.jsonl"))
+SAFETY_CSV = os.path.join(OUTPUT_DIR, "safety_events.csv")
 
 # Simulação
 SIM_MAX_STEPS = int(os.getenv("SIM_MAX_STEPS", "5000"))
 STEP_SLEEP = float(os.getenv("STEP_SLEEP", "1.0"))
+
+# Segurança / Conforto (deteção e prevenção de travagens bruscas e colisões)
+HARSH_BRAKE_THRESHOLD = float(os.getenv("HARSH_BRAKE_THRESHOLD", "-4.0"))  # m/s²
+COMFORT_DECEL = float(os.getenv("COMFORT_DECEL", "3.0"))  # m/s² (para zona de dilema física)
+SLOWDOWN_DURATION_S = float(os.getenv("SLOWDOWN_DURATION_S", "2.5"))  # rampa suave GLOSA
 
 # Parâmetros dos semáforos
 MIN_GREEN_TIME = float(os.getenv("MIN_GREEN_TIME", "3.0"))

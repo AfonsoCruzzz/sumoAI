@@ -23,9 +23,13 @@ from spade.template import Template
 from agents.vehicle_agent import EmergencyVehicleAgent, VehicleAgent
 from config import (
     AGENT_PASSWORD,
+    COMFORT_DECEL,
     EMERGENCY_CSV,
     GLOBAL_CSV,
+    HARSH_BRAKE_THRESHOLD,
+    SAFETY_CSV,
     SIM_MAX_STEPS,
+    SLOWDOWN_DURATION_S,
     STEP_SLEEP,
     SUMO_BINARY,
     SUMO_CONFIG,
@@ -56,6 +60,7 @@ class EnvironmentAgent(agent.Agent):
         self.global_csv = GLOBAL_CSV
         self.trips_csv = TRIPS_CSV
         self.emergency_csv = EMERGENCY_CSV
+        self.safety_csv = SAFETY_CSV
         self.trace_fp = None
         self._init_csvs()
 
@@ -64,6 +69,7 @@ class EnvironmentAgent(agent.Agent):
             csv.writer(f).writerow([
                 "Step", "Total_Cars", "Avg_Speed_m_s",
                 "Total_Waiting_Time", "Total_CO2_mg", "Halting_Vehicles",
+                "Collisions", "Harsh_Brakes",
             ])
         with open(self.emergency_csv, "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow([
@@ -75,16 +81,73 @@ class EnvironmentAgent(agent.Agent):
                 "VehicleID", "Type", "Duration_s",
                 "Waiting_Time_s", "Route_Length_m", "Arrival_Step",
             ])
+        with open(self.safety_csv, "w", newline="", encoding="utf-8") as f:
+            csv.writer(f).writerow([
+                "Step", "Type", "VehicleID", "OtherID", "Value", "X", "Y", "Lane",
+            ])
+
+    def _record_safety_event(self, ev_type: str, vid: str, other_id: str, value: float, x: float, y: float, lane: str) -> dict:
+        with open(self.safety_csv, "a", newline="", encoding="utf-8") as f:
+            csv.writer(f).writerow([
+                self.step_count, ev_type, vid, other_id, f"{value:.2f}",
+                f"{x:.2f}", f"{y:.2f}", lane,
+            ])
+        return {
+            "type": ev_type,
+            "veh": vid,
+            "other": other_id,
+            "val": round(value, 2),
+            "x": round(x, 2),
+            "y": round(y, 2),
+            "lane": lane,
+        }
+
+    def _detect_collisions_and_teleports(self) -> list[dict]:
+        events = []
+        try:
+            for col in traci.simulation.getCollisions():
+                x, y = 0.0, 0.0
+                try:
+                    x, y = traci.vehicle.getPosition(col.collider)
+                except traci.TraCIException:
+                    pass
+                print(f"[⚠️ COLISÃO] step={self.step_count}: {col.collider} vs {col.victim} em {col.lane}")
+                events.append(self._record_safety_event(
+                    "collision", col.collider, col.victim,
+                    float(getattr(col, "colliderSpeed", 0.0)), x, y, col.lane,
+                ))
+        except traci.TraCIException:
+            pass
+        try:
+            for vid in traci.simulation.getStartingTeleportIDList():
+                x, y, lane = 0.0, 0.0, ""
+                try:
+                    x, y = traci.vehicle.getPosition(vid)
+                    lane = traci.vehicle.getLaneID(vid)
+                except traci.TraCIException:
+                    pass
+                print(f"[⚠️ TELEPORT] step={self.step_count}: {vid} em {lane}")
+                events.append(self._record_safety_event("teleport", vid, "", 0.0, x, y, lane))
+        except traci.TraCIException:
+            pass
+        return events
 
     def _apply_vehicle_commands(self):
         while self._pending_vehicle_cmds:
             cmd = self._pending_vehicle_cmds.pop(0)
             vid = cmd.get("veh_id")
-            if cmd.get("action") == "set_speed" and vid:
-                try:
+            action = cmd.get("action")
+            if not vid:
+                continue
+            try:
+                if action == "slow_down":
+                    speed = float(cmd.get("speed", 6.0))
+                    dur = float(cmd.get("duration", SLOWDOWN_DURATION_S))
+                    traci.vehicle.slowDown(vid, speed, dur)
+                elif action == "set_speed":
                     traci.vehicle.setSpeed(vid, float(cmd.get("speed", -1.0)))
-                except traci.TraCIException:
-                    pass
+            except traci.TraCIException:
+                pass
 
     def _apply_disruption_commands(self):
         while self._pending_disruption_cmds:
@@ -123,7 +186,14 @@ class EnvironmentAgent(agent.Agent):
         async def on_start(self):
             print("[ENV] A iniciar SUMO...")
             sumo_cmd = resolve_sumo_binary(SUMO_BINARY)
-            traci.start([sumo_cmd, "-c", self.agent.sumocfg, "--start", "--no-step-log"])
+            traci.start([
+                sumo_cmd, "-c", self.agent.sumocfg,
+                "--start",
+                "--no-step-log",
+                "--collision.action", "warn",
+                "--collision.check-junctions", "true",
+                "--time-to-teleport", "300",
+            ])
             for tls_id in self.agent.tls_ids:
                 num_links = len(traci.trafficlight.getControlledLinks(tls_id))
                 traci.trafficlight.setRedYellowGreenState(tls_id, "r" * num_links)
@@ -205,7 +275,12 @@ class EnvironmentAgent(agent.Agent):
                             f"{route_len_val:.1f}", self.agent.step_count,
                         ])
 
-            # Métricas globais + perceções aos VehicleAgents
+            # Detetar colisões e teleports neste step
+            safety_events = self.agent._detect_collisions_and_teleports()
+            step_collisions = sum(1 for e in safety_events if e["type"] == "collision")
+            step_harsh_brakes = 0
+
+            # Métricas globais + perceções aos VehicleAgents + deteção de travagem brusca
             vehicle_list = traci.vehicle.getIDList()
             n_cars = len(vehicle_list)
             total_speed = total_wait = total_co2 = 0.0
@@ -218,11 +293,21 @@ class EnvironmentAgent(agent.Agent):
                             traci.vehicle.getAccumulatedWaitingTime(vid)
                         )
                     sp = traci.vehicle.getSpeed(vid)
+                    accel = traci.vehicle.getAcceleration(vid)
                     total_speed += sp
                     total_wait += traci.vehicle.getWaitingTime(vid)
                     total_co2 += float(traci.vehicle.getCO2Emission(vid))
                     if sp < 0.1:
                         halting += 1
+
+                    # Detetar travagem brusca
+                    if accel <= HARSH_BRAKE_THRESHOLD:
+                        step_harsh_brakes += 1
+                        vx, vy = traci.vehicle.getPosition(vid)
+                        lane_id = traci.vehicle.getLaneID(vid)
+                        safety_events.append(self.agent._record_safety_event(
+                            "harsh_brake", vid, "", accel, vx, vy, lane_id,
+                        ))
 
                     # Perceção para GLOSA (sem acesso direto ao TraCI no VehicleAgent)
                     if vid in self.agent.vehicle_agents:
@@ -255,6 +340,7 @@ class EnvironmentAgent(agent.Agent):
                     csv.writer(f).writerow([
                         self.agent.step_count, n_cars, f"{avg_speed:.2f}",
                         f"{total_wait:.1f}", f"{total_co2:.1f}", halting,
+                        step_collisions, step_harsh_brakes,
                     ])
 
             tls_snapshot = await self.process_sensors_and_broadcast()
@@ -266,6 +352,9 @@ class EnvironmentAgent(agent.Agent):
                     "halting": halting,
                     "avg_speed": round(total_speed / n_cars, 2) if n_cars else 0.0,
                     "co2": round(total_co2, 1),
+                    "collisions": step_collisions,
+                    "harsh_brakes": step_harsh_brakes,
+                    "safety_events": safety_events,
                     "tls": tls_snapshot,
                     "veh": veh_snapshot,
                 }) + "\n")
@@ -333,7 +422,8 @@ class EnvironmentAgent(agent.Agent):
                             sp = traci.vehicle.getSpeed(vid)
                             pos = traci.vehicle.getLanePosition(vid)
                             dist = max(0.0, lane_len - pos)
-                            if not sent_extend and sp > 10.0 and 2.0 < dist < ((sp ** 2) / 8.0):
+                            stop_dist = (sp ** 2) / (2.0 * max(0.5, COMFORT_DECEL))
+                            if not sent_extend and sp > 8.0 and 2.0 < dist < stop_dist:
                                 fm = message.Message(to=f"{edge_id}_{tls_id}@{XMPP_DOMAIN}")
                                 fm.set_metadata("type", "force_extend")
                                 await self.send(fm)

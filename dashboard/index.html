@@ -159,8 +159,8 @@
     <div class="kpis">
       <div class="card kpi"><div class="label">Step</div><div class="value" id="kpiStep">1 / 140</div><div class="hint">Progresso da corrida</div></div>
       <div class="card kpi"><div class="label">Veículos ativos</div><div class="value" id="kpiVeh">0</div><div class="hint">Carros, autocarros &amp; ambulâncias</div></div>
-      <div class="card kpi"><div class="label">Veículos parados</div><div class="value" id="kpiHalt">0</div><div class="hint">Em todo o grid 4×4</div></div>
-      <div class="card kpi"><div class="label">Hold / Mudanças</div><div class="value" id="kpiCmd">0 / 0</div><div class="hint">Decisões autónomas XMPP</div></div>
+      <div class="card kpi"><div class="label">Parados / Travagens</div><div class="value" id="kpiHalt">0 / 0</div><div class="hint">Imobilizados · Travagens bruscas</div></div>
+      <div class="card kpi"><div class="label">Colisões</div><div class="value" id="kpiCol" style="color:var(--green)">0</div><div class="hint" id="kpiColHint">Sem acidentes detetados</div></div>
     </div>
 
     <div class="grid-2">
@@ -179,15 +179,17 @@
         <div class="legend">
           <span><span class="dot" style="background:var(--amber)"></span>Carro</span>
           <span><span class="dot" style="background:var(--accent-2)"></span>Autocarro</span>
-          <span><span class="dot" style="background:var(--red)"></span>Ambulância</span>
+          <span><span class="dot" style="background:var(--red)"></span>Ambulância / Colisão</span>
+          <span><span class="dot" style="background:#fb923c"></span>Travagem brusca</span>
           <span><span class="dot" style="background:var(--green)"></span>Verde</span>
-          <span><span class="dot" style="background:var(--yellow)"></span>Amarelo</span>
         </div>
       </div>
 
       <div class="card">
+        <h2>Alertas de Segurança (Colisões &amp; Travagens Bruscas)</h2>
+        <div class="events" id="safetyList" style="max-height:110px;"></div>
         <h2>Decisões de mudança de fase (<code>set_phase</code>)</h2>
-        <div class="events" id="eventsList"></div>
+        <div class="events" id="eventsList" style="max-height:125px;"></div>
         <h2>Estado dos 12 semáforos</h2>
         <table>
           <thead><tr><th>TLS</th><th>Fase</th><th>Estado</th><th>Parados</th><th>Decisão</th></tr></thead>
@@ -389,17 +391,54 @@ function drawFrame() {
     ctx.restore();
   }
 
-  document.getElementById('kpiStep').textContent = `${frame.step} / ${TRACE.length}`;
-  document.getElementById('kpiVeh').textContent = frame.active ?? (frame.veh || []).length;
-  document.getElementById('kpiHalt').textContent = totalHalt;
-  let holds = 0, sw = 0;
-  for (let k = 0; k <= idx; k++) {
-    for (const c of (TRACE[k].cmds || [])) {
-      if (c.act === 'hold_green') holds++;
-      else if (c.act === 'set_phase') sw++;
+  // Desenhar alertas de segurança (colisões e travagens bruscas) no canvas
+  const curSafety = frame.safety_events || [];
+  for (const ev of curSafety) {
+    if (typeof ev.x !== 'number' || typeof ev.y !== 'number') continue;
+    const [sx, sy] = toPx(ev.x, ev.y);
+    if (ev.type === 'collision') {
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx - 6, sy - 6); ctx.lineTo(sx + 6, sy + 6);
+      ctx.moveTo(sx + 6, sy - 6); ctx.lineTo(sx - 6, sy + 6); ctx.stroke();
+    } else if (ev.type === 'harsh_brake') {
+      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(sx, sy, 11, 0, Math.PI * 2); ctx.stroke();
     }
   }
-  document.getElementById('kpiCmd').textContent = `${holds} / ${sw}`;
+
+  let totalCols = 0, totalBrakes = 0;
+  const allSafety = [];
+  TRACE.forEach((f, i) => {
+    (f.safety_events || []).forEach(ev => {
+      if (ev.type === 'collision') totalCols++;
+      if (ev.type === 'harsh_brake') totalBrakes++;
+      allSafety.push({ i, step: f.step, ...ev });
+    });
+  });
+
+  document.getElementById('kpiStep').textContent = `${frame.step} / ${TRACE.length}`;
+  document.getElementById('kpiVeh').textContent = frame.active ?? (frame.veh || []).length;
+  document.getElementById('kpiHalt').textContent = `${totalHalt} / ${totalBrakes}`;
+  const colEl = document.getElementById('kpiCol');
+  const colHint = document.getElementById('kpiColHint');
+  colEl.textContent = String(totalCols);
+  colEl.style.color = totalCols === 0 ? 'var(--green)' : 'var(--red)';
+  colHint.textContent = totalCols === 0 ? '0 acidentes · seguro' : `${totalCols} colisão(ões) detetada(s)`;
+
+  const safetyList = document.getElementById('safetyList');
+  if (!allSafety.length) {
+    safetyList.innerHTML = `<div class="event" style="cursor:default;"><span style="color:#86efac">✓ Sem colisões nem travagens bruscas nesta corrida.</span><span class="tag t-ok">OK</span></div>`;
+  } else {
+    safetyList.innerHTML = allSafety.slice(0, 40).map(ev => {
+      const cls = ev.type === 'collision' ? 't-emerg' : 't-bus';
+      const lbl = ev.type === 'collision' ? `COLISÃO ${ev.veh}↔${ev.other}` : `TRAVAGEM ${ev.veh} (${ev.val} m/s²)`;
+      return `<div class="event ${ev.i === idx ? 'active' : ''}" onclick="window._jump(${ev.i})">
+        <span><strong>S${ev.step}</strong> · ${lbl}</span>
+        <span class="tag ${cls}">${ev.type}</span>
+      </div>`;
+    }).join('');
+  }
 
   tlsBody.innerHTML = TLS_ORDER.map(id => {
     const t = frame.tls[id] || { p: 0, s: 'r', h: 0 };

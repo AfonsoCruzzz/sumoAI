@@ -17,22 +17,29 @@ if ROOT not in sys.path:
 
 from agents.disruption_agent import _FallbackOnlineRegressor, extract_features
 from agents.signal_agent import STATE_GREEN, STATE_RED, SignalAgent
-from agents.vehicle_agent import compute_target_speed
+from agents.vehicle_agent import compute_stopping_distance, compute_target_speed
 from config import OUTPUT_DIR
 from sumo_utils import get_direction_from_coords, get_opposites, get_turn_type
 
 
 class TestVehicleGLOSA(unittest.TestCase):
+    def test_physical_stopping_distance(self):
+        self.assertEqual(compute_stopping_distance(5.0, comfort_decel=3.0), 15.0)
+        self.assertAlmostEqual(compute_stopping_distance(12.0, comfort_decel=3.0), 24.0)
+
     def test_dilemma_zone_yellow_close(self):
-        self.assertEqual(compute_target_speed("y", dist=10.0, current_speed=12.0), -1.0)
+        # A 12 m/s, d_stop = 24m -> a 20m em amarelo deve limpar o cruzamento (-1.0)
+        self.assertEqual(compute_target_speed("y", dist=20.0, current_speed=12.0), -1.0)
         self.assertEqual(compute_target_speed("Y", dist=14.9, current_speed=11.0), -1.0)
 
     def test_glosa_red_far_slows_down(self):
-        self.assertEqual(compute_target_speed("r", dist=50.0, current_speed=12.0), 6.0)
-        self.assertEqual(compute_target_speed("y", dist=45.0, current_speed=9.0), 6.0)
+        self.assertEqual(compute_target_speed("r", dist=70.0, current_speed=12.0), 8.0)
+        mid = compute_target_speed("y", dist=40.0, current_speed=12.0)
+        self.assertGreater(mid, 4.5)
+        self.assertLess(mid, 8.0)
 
     def test_glosa_red_far_already_slow(self):
-        self.assertEqual(compute_target_speed("r", dist=50.0, current_speed=4.0), -1.0)
+        self.assertEqual(compute_target_speed("r", dist=60.0, current_speed=4.0), -1.0)
 
     def test_green_returns_control_to_sumo(self):
         self.assertEqual(compute_target_speed("G", dist=40.0, current_speed=13.0), -1.0)

@@ -2,32 +2,52 @@
 """Agente de veículo desacoplado do TraCI.
 
 A lógica GLOSA / Zona de Dilema corre como função pura (`compute_target_speed`)
-e o envio de comandos de velocidade é feito via mensagem XMPP (`vehicle_command`)
-para o EnvironmentAgent, que é o ÚNICO agente autorizado a tocar no TraCI.
+e o envio de comandos de velocidade suave (`slow_down`) é feito via XMPP
+(`vehicle_command`) para o EnvironmentAgent, que é o ÚNICO agente autorizado a tocar no TraCI.
 """
-import asyncio
 import json
 
 from spade import agent, behaviour, message
 from spade.template import Template
 
-from config import XMPP_DOMAIN
+from config import COMFORT_DECEL, SLOWDOWN_DURATION_S, XMPP_DOMAIN
 
 
-def compute_target_speed(state: str, dist: float, current_speed: float) -> float:
-    """Calcula velocidade alvo GLOSA / Zona de Dilema sem efeitos colaterais TraCI.
+def compute_stopping_distance(speed: float, comfort_decel: float = COMFORT_DECEL) -> float:
+    """Distância de paragem confortável d = v² / (2 * a_conforto), mínimo 15m."""
+    v = max(0.0, float(speed))
+    a = max(0.5, float(comfort_decel))
+    return max(15.0, (v * v) / (2.0 * a))
+
+
+def compute_target_speed(
+    state: str,
+    dist: float,
+    current_speed: float,
+    comfort_decel: float = COMFORT_DECEL,
+) -> float:
+    """Calcula velocidade alvo GLOSA / Zona de Dilema física sem travagens bruscas.
 
     Retorna `-1.0` para devolver o controlo total ao SUMO.
     """
-    # 1. Zona de dilema: muito perto e amarelo -> manter velocidade para limpar cruzamento
-    if state in ("y", "Y") and dist < 15.0:
+    stopping_dist = compute_stopping_distance(current_speed, comfort_decel)
+
+    # 1. Zona de dilema física: se já não dá para parar confortavelmente em amarelo,
+    #    mantém velocidade controlada pelo SUMO para limpar o cruzamento em segurança.
+    if state in ("y", "Y") and dist < stopping_dist:
         return -1.0
 
-    # 2. GLOSA: vermelho/amarelo e longe (> 30m) -> reduzir suavemente para evitar travagem brusca
-    if state in ("r", "R", "y", "Y") and dist > 30.0:
-        target_speed = 6.0
-        if current_speed > target_speed:
-            return target_speed
+    # 2. GLOSA progressivo: desaceleração em rampa suave ao aproximar de vermelho/amarelo
+    if state in ("r", "R", "y", "Y") and dist > stopping_dist:
+        if dist > 55.0:
+            target = 8.0
+        else:
+            # Rampa linear entre 4.5 m/s (perto) e 8.0 m/s (55m)
+            ratio = (dist - stopping_dist) / max(1.0, 55.0 - stopping_dist)
+            target = 4.5 + max(0.0, min(1.0, ratio)) * 3.5
+
+        if current_speed > target + 0.3:
+            return round(target, 2)
         return -1.0
 
     return -1.0
@@ -69,11 +89,21 @@ class VehicleAgent(agent.Agent):
                 cmd = message.Message(to=f"env@{XMPP_DOMAIN}")
                 cmd.set_metadata("performative", "request")
                 cmd.set_metadata("type", "vehicle_command")
-                cmd.body = json.dumps({
-                    "veh_id": self.agent.veh_id,
-                    "action": "set_speed",
-                    "speed": desired,
-                })
+                if desired < 0:
+                    payload = {
+                        "veh_id": self.agent.veh_id,
+                        "action": "set_speed",
+                        "speed": -1.0,
+                    }
+                else:
+                    # slowDown evita cortes bruscos de velocidade no SUMO
+                    payload = {
+                        "veh_id": self.agent.veh_id,
+                        "action": "slow_down",
+                        "speed": desired,
+                        "duration": SLOWDOWN_DURATION_S,
+                    }
+                cmd.body = json.dumps(payload)
                 await self.send(cmd)
 
     async def setup(self):
