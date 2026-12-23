@@ -574,6 +574,23 @@
         <phase duration="3"  state="yyrrGy"/>
         <phase duration="42" state="rrGGGr"/>
         <phase duration="3"  state="rryyGr"/>
+    </tlLogic><tlLogic id="n01" type="static" programID="0" offset="0">
+        <phase duration="42" state="GgrrGG"/>
+        <phase duration="3"  state="yyrrGy"/>
+        <phase duration="42" state="rrGGGr"/>
+        <phase duration="3"  state="rryyGr"/>
+    </tlLogic>
+    <tlLogic id="n02" type="static" programID="0" offset="0">
+        <phase duration="42" state="GgrrGG"/>
+        <phase duration="3"  state="yyrrGy"/>
+        <phase duration="42" state="rrGGGr"/>
+        <phase duration="3"  state="rryyGr"/>
+    </tlLogic>
+    <tlLogic id="n10" type="static" programID="0" offset="0">
+        <phase duration="42" state="GgrrGG"/>
+        <phase duration="3"  state="yyrrGy"/>
+        <phase duration="42" state="rrGGGr"/>
+        <phase duration="3"  state="rryyGr"/>
     </tlLogic>
     <tlLogic id="n11" type="static" programID="0" offset="0">
         <phase duration="42" state="GGgrrrGGgrrr"/>
