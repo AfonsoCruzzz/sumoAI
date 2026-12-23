@@ -202,9 +202,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 body = self.rfile.read(length) if length > 0 else b"{}"
                 params = json.loads(body.decode("utf-8") or "{}")
                 report = train_with_early_stopping(
-                    max_rounds=int(params.get("max_rounds", 60)),
-                    patience=int(params.get("patience", 6)),
-                    lr=float(params.get("lr", 0.03)),
+                    max_rounds=int(params.get("max_rounds", 80)),
+                    patience=int(params.get("patience", 5)),
+                    lr=float(params.get("lr", 0.08)),
                     seed=int(params.get("seed", 42)),
                 )
                 self._send_json({"report": report})
