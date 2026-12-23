@@ -126,5 +126,18 @@ class TestSumoUtils(unittest.TestCase):
         self.assertTrue(OUTPUT_DIR.endswith("outputs") or len(OUTPUT_DIR) > 0)
 
 
+class TestEarlyStoppingTrainer(unittest.TestCase):
+    def test_early_stopping_returns_optimal_round_and_means(self):
+        from train_model import train_with_early_stopping
+
+        report = train_with_early_stopping(max_rounds=40, patience=5, seed=42, save_artifacts=False)
+        self.assertGreaterEqual(report["best_round"], 1)
+        self.assertLessEqual(report["best_round"], report["total_rounds"])
+        self.assertEqual(len(report["history"]), report["total_rounds"])
+        self.assertGreater(report["avg_val_mae"], 0.0)
+        self.assertGreater(report["avg_val_rmse"], 0.0)
+        self.assertLessEqual(report["best_val_mae"], report["avg_val_mae"] + 1e-6)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -146,6 +146,17 @@ def _load_safety_events() -> list[dict]:
     return events
 
 
+def _load_training_report() -> dict | None:
+    path = os.path.join(OUTPUT_DIR, "training_report.json")
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 class DashboardHandler(BaseHTTPRequestHandler):
     def _send_json(self, payload, status=200):
         raw = json.dumps(payload).encode("utf-8")
@@ -174,6 +185,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({"frames": _load_trace()})
         elif self.path == "/api/safety":
             self._send_json({"events": _load_safety_events()})
+        elif self.path == "/api/training_report":
+            self._send_json({"report": _load_training_report()})
+        else:
+            self._send_json({"error": "not found"}, status=404)
+
+    def do_POST(self):
+        if self.path == "/api/train":
+            try:
+                import sys
+                if BASE_DIR not in sys.path:
+                    sys.path.insert(0, BASE_DIR)
+                from train_model import train_with_early_stopping
+
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                body = self.rfile.read(length) if length > 0 else b"{}"
+                params = json.loads(body.decode("utf-8") or "{}")
+                report = train_with_early_stopping(
+                    max_rounds=int(params.get("max_rounds", 60)),
+                    patience=int(params.get("patience", 6)),
+                    lr=float(params.get("lr", 0.03)),
+                    seed=int(params.get("seed", 42)),
+                )
+                self._send_json({"report": report})
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, status=500)
         else:
             self._send_json({"error": "not found"}, status=404)
 

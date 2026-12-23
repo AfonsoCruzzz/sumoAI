@@ -1,6 +1,7 @@
 FROM python:3.12-slim
 
 WORKDIR /app
+COPY config.py train_model.py ./
 COPY dashboard/ ./dashboard/
 COPY dados/ ./dados/
 
