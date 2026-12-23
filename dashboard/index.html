@@ -178,6 +178,31 @@
   .feature h3 { margin: 0 0 6px 0; font-size: 13px; display: flex; align-items: center; gap: 7px; color: var(--white); }
   .feature p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--orange); }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill.idle { background: var(--panel-alt); border-color: #525252; color: var(--muted); }
+  .pill.idle::before { background: #737373; }
+  .pill.training {
+    background: var(--orange-dim); border-color: var(--orange); color: var(--orange);
+  }
+  .pill.training::before {
+    background: var(--orange);
+    animation: pulseDot 0.9s infinite alternate;
+  }
+  @keyframes pulseDot { from { opacity: 0.35; } to { opacity: 1; } }
+
+  .lock-banner {
+    display: none; margin-bottom: 12px; padding: 8px 12px;
+    background: var(--orange-dim); border: 1px solid var(--orange); border-radius: 6px;
+    color: var(--orange); font-size: 12px; font-weight: 600;
+    justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .lock-banner.visible { display: flex; }
+
+  button:disabled, input:disabled, select:disabled {
+    opacity: 0.45 !important; cursor: not-allowed !important;
+  }
+  .ui-locked { pointer-events: none; }
 </style>
 </head>
 <body>
@@ -190,8 +215,17 @@
         <div class="subtitle">Estilo SUMO-GUI · 4 sinais independentes (N/E/S/W) por cruzamento · Gráficos em tempo real</div>
       </div>
     </div>
-    <span class="pill" id="statusPill">Sistema Ativo</span>
+    <div class="header-actions">
+      <span class="pill" id="statusPill">Sistema Ativo</span>
+      <span class="pill idle" id="modelStatusPill">Modelo: Pronto</span>
+      <button id="trainBtn" class="ctrl primary">Treinar Modelo</button>
+    </div>
   </header>
+
+  <div class="lock-banner" id="lockBanner">
+    <span>Modelo a treinar — controlos temporariamente bloqueados até concluir e guardar os pesos ótimos.</span>
+    <span id="lockProgress" style="font-family:ui-monospace,monospace;">R0</span>
+  </div>
 
   <div class="toolbar">
     <nav class="tabs">
@@ -213,6 +247,27 @@
       <span class="step-badge" id="stepBadge">S1/140</span>
     </div>
   </div>
+
+  <!-- CARTÃO DE TREINO SEMPRE VISÍVEL NA PÁGINA INICIAL -->
+  <section class="card" style="margin-bottom:12px;" id="trainingCard">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+      <div>
+        <h2 style="margin:0;">Curva de Treino do Modelo (Early Stopping · Ponto Ótimo Automático)</h2>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Verde = rondas que melhoraram o modelo (mantidas) · Vermelho = rondas extra descartadas automaticamente após o pico.</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="ctrl" id="saveTrainBtn" onclick="window._saveSvgPng('trainChart', 'curva_treino.png')">Guardar Curva</button>
+        <button class="ctrl" id="exportCsvBtn" onclick="window._exportSeriesCsv()">Exportar CSV</button>
+      </div>
+    </div>
+    <div class="kpis" style="margin-bottom:8px;">
+      <div class="card kpi" style="background:var(--panel-alt); padding:8px 12px;"><div class="label">Ronda Ótima</div><div class="value green" style="font-size:18px;" id="trBestRound">—</div><div class="hint" id="trStatus">Pronto</div></div>
+      <div class="card kpi" style="background:var(--panel-alt); padding:8px 12px;"><div class="label">Média Train MAE</div><div class="value" style="font-size:18px;" id="trAvgTrain">—</div><div class="hint">Média das rondas</div></div>
+      <div class="card kpi" style="background:var(--panel-alt); padding:8px 12px;"><div class="label">Média Val MAE</div><div class="value orange" style="font-size:18px;" id="trAvgVal">—</div><div class="hint">Média das rondas</div></div>
+      <div class="card kpi" style="background:var(--panel-alt); padding:8px 12px;"><div class="label">Média Val RMSE</div><div class="value" style="font-size:18px;" id="trAvgRmse">—</div><div class="hint" id="trBestVal">Melhor Val MAE: —</div></div>
+    </div>
+    <svg id="trainChart" class="chart" style="height:175px;" viewBox="0 0 1040 190"></svg>
+  </section>
 
   <!-- TAB 1: REPLAY (SUMO-GUI STYLE) -->
   <section id="tab-replay" class="panel active">
@@ -252,27 +307,6 @@
 
   <!-- TAB 2: GRÁFICOS EM TEMPO REAL -->
   <section id="tab-charts" class="panel">
-    <div class="card" style="margin-bottom:12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-        <div>
-          <h2 style="margin:0;">Treino do Modelo (Early Stopping · Ponto Ótimo Automático)</h2>
-          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Treina ronda a ronda nos dados reais e para automaticamente assim que o erro de validação deixa de melhorar, restaurando os melhores pesos.</div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="trainBtn" class="ctrl primary">Treinar Modelo</button>
-          <button class="ctrl" onclick="window._saveSvgPng('trainChart', 'curva_treino.png')">Guardar Curva</button>
-          <button class="ctrl" onclick="window._exportSeriesCsv()">Exportar CSV</button>
-        </div>
-      </div>
-      <div class="kpis" style="margin-bottom:10px;">
-        <div class="card kpi" style="background:var(--panel-alt);"><div class="label">Ronda Ótima</div><div class="value green" id="trBestRound">—</div><div class="hint" id="trStatus">Clica em Treinar Modelo</div></div>
-        <div class="card kpi" style="background:var(--panel-alt);"><div class="label">Média Train MAE</div><div class="value" id="trAvgTrain">—</div><div class="hint">Média de todas as rondas</div></div>
-        <div class="card kpi" style="background:var(--panel-alt);"><div class="label">Média Val MAE</div><div class="value orange" id="trAvgVal">—</div><div class="hint">Média de todas as rondas</div></div>
-        <div class="card kpi" style="background:var(--panel-alt);"><div class="label">Média Val RMSE</div><div class="value" id="trAvgRmse">—</div><div class="hint" id="trBestVal">Melhor Val MAE: —</div></div>
-      </div>
-      <svg id="trainChart" class="chart" viewBox="0 0 1040 210"></svg>
-    </div>
-
     <div class="grid-even">
       <div class="card">
         <h2>Veículos Ativos <span style="display:flex;gap:8px;align-items:center;"><span class="live-val" id="valActive">0</span><button class="ctrl" style="padding:3px 7px;font-size:10.5px;" onclick="window._saveSvgPng('liveActiveChart','veiculos_ativos.png')">Guardar</button></span></h2>
@@ -821,15 +855,52 @@ window._exportSeriesCsv = function() {
   a.click();
 };
 
-// ===== Treino com Early Stopping & Curva de Rondas =====
+// ===== Treino com Early Stopping, Bloqueio de UI & Curva Sempre Visível =====
 let LAST_REPORT = null;
+let IS_TRAINING = false;
+let WAS_PLAYING_BEFORE_TRAIN = false;
+
+const modelStatusPill = document.getElementById('modelStatusPill');
+const lockBanner = document.getElementById('lockBanner');
+const lockProgress = document.getElementById('lockProgress');
+
+function setModelStatus(mode, text) {
+  if (!modelStatusPill) return;
+  modelStatusPill.className = 'pill' + (mode === 'training' ? ' training' : (mode === 'idle' ? ' idle' : ''));
+  modelStatusPill.textContent = text;
+}
+
+function setUiLocked(locked, progressText) {
+  IS_TRAINING = locked;
+  if (lockBanner) lockBanner.classList.toggle('visible', locked);
+  if (lockProgress && progressText) lockProgress.textContent = progressText;
+
+  // Bloquear / desbloquear todos os controlos enquanto o modelo treina
+  const ids = ['trainBtn', 'playBtn', 'stepSlider', 'speedSel', 'saveTrainBtn', 'exportCsvBtn'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = locked;
+  });
+  document.querySelectorAll('.tab').forEach(btn => { btn.disabled = locked; });
+
+  if (locked) {
+    WAS_PLAYING_BEFORE_TRAIN = playing;
+    if (timer) { clearInterval(timer); timer = null; }
+    playing = false;
+    playBtn.textContent = 'Pausado (Treino)';
+  } else {
+    playing = WAS_PLAYING_BEFORE_TRAIN;
+    playBtn.textContent = playing ? 'Pausar' : 'Reproduzir';
+    if (playing) startLoop();
+  }
+}
 
 function renderTrainingReport(report, uptoCount) {
   if (!report || !report.history || !report.history.length) return;
   const full = report.history;
   const hist = typeof uptoCount === 'number' ? full.slice(0, uptoCount) : full;
   const svg = document.getElementById('trainChart');
-  const w = 1040, h = 210, padL = 52, padR = 20, padT = 18, padB = 30;
+  const w = 1040, h = 190, padL = 52, padR = 20, padT = 22, padB = 28;
   const cw = w - padL - padR, ch = h - padT - padB;
   const allVals = full.flatMap(r => [r.train_mae, r.val_mae]);
   const minV = Math.min(...allVals) * 0.92;
@@ -839,6 +910,18 @@ function renderTrainingReport(report, uptoCount) {
   const yOf = v => padT + ch - ((v - minV) / spanV) * ch;
 
   let out = '';
+
+  // Zonas de fundo: Verde (rondas úteis / mantidas) vs Vermelho (rondas extra / descartadas)
+  const bestX = xOf(report.best_round);
+  if (hist.length >= 1) {
+    const endKeptX = Math.min(xOf(hist[hist.length - 1].round), bestX);
+    out += `<rect x="${padL}" y="${padT}" width="${Math.max(0, endKeptX - padL)}" height="${ch}" fill="rgba(34,197,94,0.09)" />`;
+    if (hist.length > report.best_round) {
+      const endDiscX = xOf(hist[hist.length - 1].round);
+      out += `<rect x="${bestX}" y="${padT}" width="${Math.max(0, endDiscX - bestX)}" height="${ch}" fill="rgba(239,68,68,0.09)" />`;
+    }
+  }
+
   for (let i = 0; i <= 4; i++) {
     const y = padT + (ch / 4) * i;
     const val = (maxV - (spanV / 4) * i).toFixed(3);
@@ -850,48 +933,85 @@ function renderTrainingReport(report, uptoCount) {
   const vaPts = hist.map(r => `${xOf(r.round).toFixed(1)},${yOf(r.val_mae).toFixed(1)}`).join(' ');
   if (hist.length > 1) {
     out += `<polyline fill="none" stroke="#ffffff" stroke-width="2" points="${trPts}" />`;
-    out += `<polyline fill="none" stroke="#f97316" stroke-width="2.5" points="${vaPts}" />`;
+    out += `<polyline fill="none" stroke="#f97316" stroke-width="2.4" points="${vaPts}" />`;
   }
+
+  // Pontos diferenciados: verde = mantida (melhoria), vermelho X = descartada (não necessária)
   hist.forEach(r => {
-    out += `<circle cx="${xOf(r.round).toFixed(1)}" cy="${yOf(r.val_mae).toFixed(1)}" r="3.5" fill="#f97316" />`;
-    out += `<text x="${xOf(r.round).toFixed(1)}" y="${h - 10}" text-anchor="middle" font-size="10" fill="#a3a3a3">R${r.round}</text>`;
+    const cx = xOf(r.round);
+    const cy = yOf(r.val_mae);
+    if (r.round <= report.best_round) {
+      out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="#22c55e" stroke="#000" stroke-width="1" />`;
+    } else {
+      out += `<line x1="${(cx - 4).toFixed(1)}" y1="${(cy - 4).toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${(cy + 4).toFixed(1)}" stroke="#ef4444" stroke-width="2" />`;
+      out += `<line x1="${(cx + 4).toFixed(1)}" y1="${(cy - 4).toFixed(1)}" x2="${(cx - 4).toFixed(1)}" y2="${(cy + 4).toFixed(1)}" stroke="#ef4444" stroke-width="2" />`;
+    }
+    out += `<text x="${cx.toFixed(1)}" y="${h - 10}" text-anchor="middle" font-size="10" fill="${r.round <= report.best_round ? '#22c55e' : '#a3a3a3'}">R${r.round}</text>`;
   });
 
-  // Marca do Ponto Ótimo (best_round) quando já visível
+  // Linha do Ponto Ótimo (best_round)
   if (hist.length >= report.best_round) {
-    const bx = xOf(report.best_round);
-    out += `<line x1="${bx.toFixed(1)}" y1="${padT}" x2="${bx.toFixed(1)}" y2="${padT + ch}" stroke="#22c55e" stroke-width="2" stroke-dasharray="5,4" />`;
-    out += `<text x="${bx.toFixed(1)}" y="${padT - 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#22c55e">ÓTIMO (R${report.best_round})</text>`;
+    out += `<line x1="${bestX.toFixed(1)}" y1="${padT}" x2="${bestX.toFixed(1)}" y2="${padT + ch}" stroke="#22c55e" stroke-width="2" stroke-dasharray="5,4" />`;
+    out += `<text x="${bestX.toFixed(1)}" y="${padT - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#22c55e">ÓTIMO (R${report.best_round})</text>`;
   }
-  // Legenda
-  out += `<rect x="${w - 220}" y="${padT}" width="10" height="3" fill="#ffffff" /><text x="${w - 205}" y="${padT + 5}" font-size="10" fill="#e5e5e5">Train MAE</text>`;
-  out += `<rect x="${w - 130}" y="${padT}" width="10" height="3" fill="#f97316" /><text x="${w - 115}" y="${padT + 5}" font-size="10" fill="#f97316">Val MAE</text>`;
+
+  // Legenda compacta no canto superior direito
+  out += `<circle cx="${w - 310}" cy="${padT - 8}" r="4" fill="#22c55e" /><text x="${w - 301}" y="${padT - 4}" font-size="10" fill="#22c55e">Mantida</text>`;
+  out += `<text x="${w - 245}" y="${padT - 4}" font-size="10" font-weight="700" fill="#ef4444">× Descartada</text>`;
+  out += `<rect x="${w - 165}" y="${padT - 9}" width="10" height="2.5" fill="#ffffff" /><text x="${w - 150}" y="${padT - 4}" font-size="10" fill="#e5e5e5">Train</text>`;
+  out += `<rect x="${w - 105}" y="${padT - 9}" width="10" height="2.5" fill="#f97316" /><text x="${w - 90}" y="${padT - 4}" font-size="10" fill="#f97316">Val MAE</text>`;
+
   svg.innerHTML = out;
 
-  document.getElementById('trBestRound').textContent = `R${report.best_round} / ${report.total_rounds}`;
-  document.getElementById('trStatus').textContent = report.stopped_early
-    ? `Early Stopping (paciência ${report.patience})`
-    : 'Concluído';
+  const isPartial = typeof uptoCount === 'number' && uptoCount < full.length;
+  document.getElementById('trBestRound').textContent = isPartial
+    ? `R${uptoCount} / ${full.length}...`
+    : `R${report.best_round} / ${report.total_rounds}`;
+  document.getElementById('trStatus').textContent = isPartial
+    ? `A avaliar ronda ${uptoCount} (Val MAE ${hist[hist.length - 1].val_mae.toFixed(4)})`
+    : (report.stopped_early ? `Guardado · ${report.best_round} úteis, ${report.total_rounds - report.best_round} descartadas` : 'Guardado');
   document.getElementById('trAvgTrain').textContent = report.avg_train_mae.toFixed(4);
   document.getElementById('trAvgVal').textContent = report.avg_val_mae.toFixed(4);
   document.getElementById('trAvgRmse').textContent = report.avg_val_rmse.toFixed(4);
   document.getElementById('trBestVal').textContent = `Melhor Val MAE: ${report.best_val_mae.toFixed(4)}`;
 }
 
-function animateTrainingReport(report) {
+function animateTrainingAndUnlock(report) {
   LAST_REPORT = report;
-  let step = 1;
-  const iv = setInterval(() => {
+  return new Promise(resolve => {
+    let step = 1;
+    const total = report.history.length;
+    setModelStatus('training', `Modelo a treinar (R${step}/${total})...`);
+    if (lockProgress) lockProgress.textContent = `R${step}/${total}`;
     renderTrainingReport(report, step);
-    step++;
-    if (step > report.history.length) clearInterval(iv);
-  }, 180);
+
+    const iv = setInterval(() => {
+      step++;
+      if (step > total) {
+        clearInterval(iv);
+        try {
+          localStorage.setItem('sumoai_training_report', JSON.stringify(report));
+        } catch (_) {}
+        renderTrainingReport(report);
+        setModelStatus('trained', `Modelo: Treinado (R${report.best_round})`);
+        setUiLocked(false);
+        trainBtn.textContent = 'Treinar Modelo';
+        resolve();
+        return;
+      }
+      setModelStatus('training', `Modelo a treinar (R${step}/${total})...`);
+      if (lockProgress) lockProgress.textContent = `R${step}/${total}`;
+      renderTrainingReport(report, step);
+    }, 420);
+  });
 }
 
 const trainBtn = document.getElementById('trainBtn');
 if (trainBtn) {
   trainBtn.onclick = async () => {
-    trainBtn.disabled = true;
+    if (IS_TRAINING) return;
+    setUiLocked(true, 'A iniciar...');
+    setModelStatus('training', 'Modelo a treinar...');
     trainBtn.textContent = 'A treinar...';
     try {
       let report = null;
@@ -907,22 +1027,39 @@ if (trainBtn) {
         if (data.error) throw new Error(data.error);
         report = data.report;
       }
-      animateTrainingReport(report);
+      await animateTrainingAndUnlock(report);
     } catch (err) {
       document.getElementById('trStatus').textContent = 'Erro: ' + err.message;
-    } finally {
-      trainBtn.disabled = false;
+      setModelStatus('idle', 'Modelo: Erro');
+      setUiLocked(false);
       trainBtn.textContent = 'Treinar Modelo';
     }
   };
 }
 
-// Carregar último relatório se já existir
-if (!window.__EMBEDDED_TRAIN_REPORT__) {
-  fetch('/api/training_report').then(r => r.json()).then(d => {
-    if (d && d.report) renderTrainingReport(d.report);
-  }).catch(() => {});
-}
+// Mostrar SEMPRE o gráfico de treino logo ao abrir a página
+(function initTrainingCard() {
+  let saved = null;
+  try {
+    const raw = localStorage.getItem('sumoai_training_report');
+    if (raw) saved = JSON.parse(raw);
+  } catch (_) {}
+
+  if (saved && saved.history) {
+    renderTrainingReport(saved);
+    setModelStatus('trained', `Modelo: Treinado (R${saved.best_round})`);
+  } else if (window.__EMBEDDED_TRAIN_REPORT__) {
+    renderTrainingReport(window.__EMBEDDED_TRAIN_REPORT__);
+    setModelStatus('trained', `Modelo: Treinado (R${window.__EMBEDDED_TRAIN_REPORT__.best_round})`);
+  } else {
+    fetch('/api/training_report').then(r => r.json()).then(d => {
+      if (d && d.report) {
+        renderTrainingReport(d.report);
+        setModelStatus('trained', `Modelo: Treinado (R${d.report.best_round})`);
+      }
+    }).catch(() => {});
+  }
+})();
 </script>
 </body>
 </html>
