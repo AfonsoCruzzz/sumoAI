@@ -3,212 +3,285 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>sumoAI — Control Center Dashboard</title>
+<title>sumoAI — Control Center</title>
 <style>
   :root {
-    --bg: #070b14;
-    --surface: rgba(20, 29, 47, 0.85);
-    --surface-solid: #111827;
-    --border: rgba(148, 163, 184, 0.16);
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #6366f1;
-    --accent-2: #22d3ee;
+    --bg: #0b0b0b;
+    --panel: #141414;
+    --panel-alt: #1b1b1b;
+    --border: #2e2e2e;
+    --text: #f5f5f5;
+    --muted: #a3a3a3;
+    --orange: #f97316;
+    --orange-dim: #2b180b;
     --green: #22c55e;
+    --green-dim: #0d2616;
     --yellow: #eab308;
     --red: #ef4444;
-    --amber: #f59e0b;
+    --white: #ffffff;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    background:
-      radial-gradient(900px 420px at 10% -10%, rgba(99,102,241,.22), transparent 60%),
-      radial-gradient(700px 380px at 95% 0%, rgba(34,211,238,.16), transparent 60%),
-      var(--bg);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
     color: var(--text);
     min-height: 100vh;
   }
-  .container { max-width: 1220px; margin: 0 auto; padding: 20px; }
+  .container { max-width: 1240px; margin: 0 auto; padding: 18px 20px 28px; }
+
   header {
     display: flex; justify-content: space-between; align-items: center;
-    gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
+    gap: 14px; flex-wrap: wrap; margin-bottom: 14px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border);
   }
   .brand { display: flex; align-items: center; gap: 12px; }
   .logo {
-    width: 40px; height: 40px; border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
-    box-shadow: 0 8px 24px rgba(99,102,241,.35);
+    width: 38px; height: 38px; border-radius: 6px;
+    background: var(--orange); color: #000000;
+    display: grid; place-items: center; font-weight: 900; font-size: 14px;
+    letter-spacing: -0.02em;
   }
-  h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
-  .subtitle { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  h1 { margin: 0; font-size: 19px; font-weight: 700; color: var(--white); }
+  .subtitle { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .pill {
-    font-size: 11.5px; padding: 5px 11px; border-radius: 99px;
-    background: rgba(34,197,94,.14); border: 1px solid rgba(34,197,94,.35);
-    color: #86efac; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 4px;
+    background: var(--green-dim); border: 1px solid var(--green); color: var(--green);
+    display: inline-flex; align-items: center; gap: 6px;
   }
-  .pill::before {
-    content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
-    box-shadow: 0 0 8px var(--green);
-  }
+  .pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
 
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+  }
   nav.tabs {
-    display: flex; gap: 6px; background: rgba(15,23,42,.75);
-    padding: 5px; border-radius: 12px; border: 1px solid var(--border);
-    width: fit-content; margin-bottom: 18px;
+    display: flex; gap: 4px; background: var(--panel);
+    padding: 4px; border-radius: 6px; border: 1px solid var(--border);
   }
   .tab {
-    background: transparent; border: none; color: var(--muted);
-    padding: 8px 15px; border-radius: 8px; cursor: pointer;
-    font-size: 13px; font-weight: 600; transition: all .18s ease;
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 7px 14px; border-radius: 4px; cursor: pointer;
+    font-size: 12.5px; font-weight: 600;
   }
-  .tab:hover { color: var(--text); }
-  .tab.active {
-    background: linear-gradient(135deg, rgba(99,102,241,.9), rgba(79,70,229,.9));
-    color: #fff; box-shadow: 0 4px 14px rgba(99,102,241,.35);
+  .tab:hover { color: var(--white); }
+  .tab.active { background: var(--orange); color: #000000; border-color: var(--orange); }
+
+  .playback {
+    display: flex; align-items: center; gap: 8px; flex: 1; min-width: 280px;
+    max-width: 560px; background: var(--panel); padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: 6px;
+  }
+  button.ctrl, select {
+    background: var(--panel-alt); color: var(--white);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 5px 11px; cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  button.ctrl:hover, select:hover { border-color: var(--orange); }
+  button.ctrl.primary { background: var(--orange); border-color: var(--orange); color: #000000; }
+  input[type=range] { flex: 1; min-width: 110px; accent-color: var(--orange); }
+  .step-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--white); min-width: 66px; text-align: right;
   }
 
   .panel { display: none; }
-  .panel.active { display: block; animation: fade .2s ease; }
-  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .panel.active { display: block; }
 
   .kpis {
     display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr));
-    gap: 12px; margin-bottom: 14px;
+    gap: 10px; margin-bottom: 12px;
   }
   .card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 14px; padding: 15px; backdrop-filter: blur(12px);
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 12px 14px;
   }
-  .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  .kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+  .kpi .label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .kpi .value { font-size: 22px; font-weight: 700; margin-top: 3px; color: var(--white); }
+  .kpi .value.orange { color: var(--orange); }
+  .kpi .value.green { color: var(--green); }
+  .kpi .value.red { color: var(--red); }
   .kpi .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-  .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; align-items: start; }
-  .grid-even { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-  @media (max-width: 900px) {
+  .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; align-items: start; }
+  .grid-even { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 920px) {
     .grid-2, .grid-even { grid-template-columns: 1fr; }
     .kpis { grid-template-columns: repeat(2, 1fr); }
   }
 
-  canvas { width: 100%; max-width: 560px; height: auto; border-radius: 10px; background: #050911; border: 1px solid var(--border); }
   .canvas-wrap { display: flex; justify-content: center; }
-
-  .controls {
-    display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap;
+  canvas {
+    width: 100%; max-width: 600px; height: auto;
+    border: 1px solid var(--border); border-radius: 4px;
+    background: #1b241d;
   }
-  button.ctrl, select {
-    background: #1e293b; color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 7px 13px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+  .legend {
+    display: flex; gap: 14px; margin-top: 9px; font-size: 11.5px;
+    color: var(--muted); flex-wrap: wrap;
   }
-  button.ctrl.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  input[type=range] { flex: 1; min-width: 120px; accent-color: var(--accent); }
+  .swatch {
+    display: inline-block; width: 11px; height: 11px; border-radius: 2px;
+    margin-right: 5px; vertical-align: middle; border: 1px solid #000;
+  }
 
-  .legend { display: flex; gap: 14px; margin-top: 10px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  h2 {
+    font-size: 13px; margin: 0 0 8px 0; font-weight: 700;
+    color: var(--white); text-transform: uppercase; letter-spacing: .04em;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  h2 span.live-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--orange); font-size: 12.5px; text-transform: none;
+  }
+  h2 span.live-val.green { color: var(--green); }
 
-  h2 { font-size: 14px; margin: 0 0 10px 0; font-weight: 700; letter-spacing: -0.01em; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
-  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; }
+  .sig-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .sig-chip {
+    display: inline-block; padding: 1px 4px; border-radius: 2px;
+    font-family: ui-monospace, monospace; font-size: 9.5px; font-weight: 700; color: #000;
+  }
+  .s-g { background: var(--green); }
+  .s-y { background: var(--yellow); }
+  .s-r { background: var(--red); color: #fff; }
 
-  .events { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .events {
+    max-height: 118px; overflow-y: auto; display: flex; flex-direction: column;
+    gap: 5px; margin-bottom: 12px;
+  }
   .event {
-    font-size: 11.5px; padding: 6px 9px; border-radius: 8px;
-    background: rgba(15,23,42,.8); border: 1px solid var(--border);
+    font-size: 11.5px; padding: 5px 8px; border-radius: 4px;
+    background: var(--panel-alt); border: 1px solid var(--border);
     display: flex; justify-content: space-between; align-items: center; cursor: pointer;
   }
-  .event.active { border-color: var(--accent); background: rgba(99,102,241,.18); }
+  .event.active { border-color: var(--orange); background: var(--orange-dim); }
 
-  .tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
-  .t-emerg { background: rgba(239,68,68,.22); color: #fca5a5; }
-  .t-bus { background: rgba(56,189,248,.22); color: #7dd3fc; }
-  .t-ok { background: rgba(34,197,94,.2); color: #86efac; }
-  .t-indigo { background: rgba(99,102,241,.22); color: #c7d2fe; }
+  .tag {
+    font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 3px;
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  .t-orange { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange); }
+  .t-green { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .t-red { background: #2b0f0f; color: #fca5a5; border: 1px solid var(--red); }
+  .t-white { background: #262626; color: var(--white); border: 1px solid #525252; }
 
-  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  @media (max-width: 900px) { .feature-grid { grid-template-columns: 1fr; } }
-  .feature h3 { margin: 0 0 6px 0; font-size: 13.5px; display: flex; align-items: center; gap: 7px; }
+  svg.chart {
+    width: 100%; height: 210px; display: block;
+    background: #0f0f0f; border: 1px solid var(--border); border-radius: 4px;
+  }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 920px) { .feature-grid { grid-template-columns: 1fr; } }
+  .feature h3 { margin: 0 0 6px 0; font-size: 13px; display: flex; align-items: center; gap: 7px; color: var(--white); }
   .feature p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
-  svg.chart { width: 100%; height: 190px; display: block; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--orange); }
 </style>
 </head>
 <body>
 <div class="container">
   <header>
     <div class="brand">
-      <div class="logo">AI</div>
+      <div class="logo">S-AI</div>
       <div>
-        <h1>sumoAI Control Center</h1>
-        <div class="subtitle">Simulação multi-agente SPADE + SUMO · Onda Verde · ML Multi-Feature · TraCI Centralizado</div>
+        <h1>sumoAI — Control Center</h1>
+        <div class="subtitle">Estilo SUMO-GUI · 4 sinais independentes (N/E/S/W) por cruzamento · Gráficos em tempo real</div>
       </div>
     </div>
-    <span class="pill" id="statusPill">Container Online</span>
+    <span class="pill" id="statusPill">Sistema Ativo</span>
   </header>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="replay">Replay Interativo</button>
-    <button class="tab" data-tab="analytics">Comparação de Execuções</button>
-    <button class="tab" data-tab="arch">Arquitetura &amp; Melhorias</button>
-  </nav>
+  <div class="toolbar">
+    <nav class="tabs">
+      <button class="tab active" data-tab="replay">Replay (SUMO)</button>
+      <button class="tab" data-tab="charts">Gráficos</button>
+      <button class="tab" data-tab="analytics">Comparação</button>
+      <button class="tab" data-tab="arch">Arquitetura</button>
+    </nav>
 
-  <!-- TAB 1: REPLAY -->
+    <div class="playback">
+      <button id="playBtn" class="ctrl primary">Pausar</button>
+      <input id="stepSlider" type="range" min="0" max="1" value="0" />
+      <select id="speedSel" title="Velocidade">
+        <option value="450">0.5×</option>
+        <option value="200" selected>1×</option>
+        <option value="100">2×</option>
+        <option value="50">4×</option>
+      </select>
+      <span class="step-badge" id="stepBadge">S1/140</span>
+    </div>
+  </div>
+
+  <!-- TAB 1: REPLAY (SUMO-GUI STYLE) -->
   <section id="tab-replay" class="panel active">
     <div class="kpis">
-      <div class="card kpi"><div class="label">Step</div><div class="value" id="kpiStep">1 / 140</div><div class="hint">Progresso da corrida</div></div>
-      <div class="card kpi"><div class="label">Veículos ativos</div><div class="value" id="kpiVeh">0</div><div class="hint">Carros, autocarros &amp; ambulâncias</div></div>
+      <div class="card kpi"><div class="label">Veículos ativos</div><div class="value orange" id="kpiVeh">0</div><div class="hint">Carros · Autocarros · Ambulâncias</div></div>
+      <div class="card kpi"><div class="label">Velocidade média</div><div class="value green" id="kpiSpeed">0.0 m/s</div><div class="hint">Média instantânea na rede</div></div>
       <div class="card kpi"><div class="label">Parados / Travagens</div><div class="value" id="kpiHalt">0 / 0</div><div class="hint">Imobilizados · Travagens bruscas</div></div>
-      <div class="card kpi"><div class="label">Colisões</div><div class="value" id="kpiCol" style="color:var(--green)">0</div><div class="hint" id="kpiColHint">Sem acidentes detetados</div></div>
+      <div class="card kpi"><div class="label">Colisões</div><div class="value green" id="kpiCol">0</div><div class="hint" id="kpiColHint">Sem acidentes detetados</div></div>
     </div>
 
     <div class="grid-2">
       <div class="card">
-        <div class="canvas-wrap"><canvas id="gridCanvas" width="560" height="560"></canvas></div>
-        <div class="controls">
-          <button id="playBtn" class="ctrl primary">⏸ Pausar</button>
-          <input id="stepSlider" type="range" min="0" max="1" value="0" />
-          <select id="speedSel">
-            <option value="450">0.5×</option>
-            <option value="200" selected>1×</option>
-            <option value="100">2×</option>
-            <option value="50">4×</option>
-          </select>
-        </div>
+        <div class="canvas-wrap"><canvas id="gridCanvas" width="600" height="600"></canvas></div>
         <div class="legend">
-          <span><span class="dot" style="background:var(--amber)"></span>Carro</span>
-          <span><span class="dot" style="background:var(--accent-2)"></span>Autocarro</span>
-          <span><span class="dot" style="background:var(--red)"></span>Ambulância / Colisão</span>
-          <span><span class="dot" style="background:#fb923c"></span>Travagem brusca</span>
-          <span><span class="dot" style="background:var(--green)"></span>Verde</span>
+          <span><span class="swatch" style="background:#f97316"></span>Carro</span>
+          <span><span class="swatch" style="background:#ffffff"></span>Autocarro</span>
+          <span><span class="swatch" style="background:#ef4444"></span>Ambulância / Colisão</span>
+          <span><span class="swatch" style="background:#22c55e"></span>Sinal Verde (N/E/S/W)</span>
+          <span><span class="swatch" style="background:#eab308"></span>Amarelo</span>
+          <span><span class="swatch" style="background:#ef4444"></span>Vermelho</span>
         </div>
       </div>
 
       <div class="card">
-        <h2>Alertas de Segurança (Colisões &amp; Travagens Bruscas)</h2>
-        <div class="events" id="safetyList" style="max-height:110px;"></div>
-        <h2>Decisões de mudança de fase (<code>set_phase</code>)</h2>
-        <div class="events" id="eventsList" style="max-height:125px;"></div>
-        <h2>Estado dos 12 semáforos</h2>
+        <h2>Alertas de Segurança</h2>
+        <div class="events" id="safetyList"></div>
+        <h2>Decisões de Fase (<code>set_phase</code>)</h2>
+        <div class="events" id="eventsList"></div>
+        <h2>4 Sinais por Cruzamento (N / E / S / W)</h2>
         <table>
-          <thead><tr><th>TLS</th><th>Fase</th><th>Estado</th><th>Parados</th><th>Decisão</th></tr></thead>
+          <thead><tr><th>TLS</th><th>Fase</th><th>N · E · S · W</th><th>Par.</th><th>Decisão</th></tr></thead>
           <tbody id="tlsBody"></tbody>
         </table>
       </div>
     </div>
   </section>
 
-  <!-- TAB 2: ANALYTICS -->
+  <!-- TAB 2: GRÁFICOS EM TEMPO REAL -->
+  <section id="tab-charts" class="panel">
+    <div class="grid-even">
+      <div class="card">
+        <h2>Veículos Ativos <span class="live-val" id="valActive">0</span></h2>
+        <svg id="liveActiveChart" class="chart" viewBox="0 0 520 210"></svg>
+      </div>
+      <div class="card">
+        <h2>Velocidade Média (m/s) <span class="live-val green" id="valSpeed">0.00</span></h2>
+        <svg id="liveSpeedChart" class="chart" viewBox="0 0 520 210"></svg>
+      </div>
+      <div class="card">
+        <h2>Veículos Parados <span class="live-val" id="valHalting">0</span></h2>
+        <svg id="liveHaltingChart" class="chart" viewBox="0 0 520 210"></svg>
+      </div>
+      <div class="card">
+        <h2>CO₂ Acumulado Estimado (g) <span class="live-val green" id="valCo2">0</span></h2>
+        <svg id="liveCo2Chart" class="chart" viewBox="0 0 520 210"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: COMPARAÇÃO -->
   <section id="tab-analytics" class="panel">
-    <div class="grid-even" style="margin-bottom:14px;">
+    <div class="grid-even" style="margin-bottom:12px;">
       <div class="card">
         <h2>Velocidade Média por Execução (m/s)</h2>
-        <svg id="speedChart" class="chart" viewBox="0 0 500 190"></svg>
+        <svg id="speedChart" class="chart" viewBox="0 0 520 210"></svg>
       </div>
       <div class="card">
         <h2>CO₂ Total Acumulado (kg)</h2>
-        <svg id="co2Chart" class="chart" viewBox="0 0 500 190"></svg>
+        <svg id="co2Chart" class="chart" viewBox="0 0 520 210"></svg>
       </div>
     </div>
     <div class="card">
@@ -225,45 +298,15 @@
     </div>
   </section>
 
-  <!-- TAB 3: ARCHITECTURE -->
+  <!-- TAB 4: ARQUITETURA -->
   <section id="tab-arch" class="panel">
     <div class="feature-grid">
-      <div class="card feature">
-        <h3><span class="tag t-ok">ALTA</span> TraCI Centralizado</h3>
-        <p>Apenas o <code>EnvironmentAgent</code> comunica com o TraCI. <code>VehicleAgent</code> e <code>DisruptionAgent</code> enviam comandos XMPP (<code>vehicle_command</code>, <code>disruption_command</code>), eliminando race conditions.</p>
-      </div>
-      <div class="card feature">
-        <h3><span class="tag t-ok">ALTA</span> Handshake de Arranque</h3>
-        <p>Substituído o <code>asyncio.sleep(5.0)</code> fixo em <code>main.py</code> por um evento assíncrono <code>ready_event</code> no <code>DisruptionAgent</code> com timeout e validação de ligação XMPP.</p>
-      </div>
-      <div class="card feature">
-        <h3><span class="tag t-ok">ALTA</span> Repositório Limpo</h3>
-        <p>Artefactos gerados (<code>outputs/</code>, <code>*.csv</code>, <code>*.pkl</code>, <code>*.joblib</code>, <code>*.jsonl</code>) movidos para <code>.gitignore</code> e retirados do índice Git.</p>
-      </div>
-      <div class="card feature">
-        <h3><span class="tag t-indigo">MÉDIA</span> Pipeline ML Multi-Feature</h3>
-        <p><code>StandardScaler + SGDRegressor</code> persistido com <code>joblib</code> usando 4 features (<code>n</code>, <code>p</code>, <code>auction_risk</code>, <code>is_peak</code>) com métricas <strong>MAE/RMSE</strong> em streaming.</p>
-      </div>
-      <div class="card feature">
-        <h3><span class="tag t-indigo">MÉDIA</span> Anti-Starvation (Aging)</h3>
-        <p>Semáforos em vermelho acumulam bónus de espera após <code>AGING_BOOST_AFTER_S</code> e decaem após <code>MAX_GREEN_TIME</code> para impedir ruas secundárias presas.</p>
-      </div>
-      <div class="card feature">
-        <h3><span class="tag t-emerg">NOVO</span> Onda Verde (Ambulâncias)</h3>
-        <p>Quando uma ambulância é detetada, o <code>SignalAgent</code> envia <code>forward_alert</code> aos cruzamentos a jusante para abrir o corredor verde antecipadamente.</p>
-      </div>
-      <div class="card feature">
-        <h3><span class="tag t-bus">NOVO</span> Benchmark Automatizado</h3>
-        <p><code>run_benchmark.py</code> corre os cenários 1, 2 e 3 com a mesma <code>seed</code> e gera <code>outputs/benchmark_summary.json</code>.</p>
-      </div>
-      <div class="card feature">
-        <h3><span class="tag t-bus">NOVO</span> Testes Unitários</h3>
-        <p>13 testes em <code>tests/test_sumoai.py</code> validando GLOSA, Zona de Dilema, Onda Verde, Aging, ML e topologia (<code>unittest</code> / <code>pytest</code>).</p>
-      </div>
-      <div class="card feature">
-        <h3><span class="tag t-ok">NOVO</span> Dashboard em Docker</h3>
-        <p><code>Dockerfile</code> e <code>docker-compose.yml</code> leves (<code>python:3.12-slim</code>, zero dependências externas) com healthcheck em <code>/api/health</code>.</p>
-      </div>
+      <div class="card feature"><h3><span class="tag t-green">ALTA</span> TraCI Centralizado</h3><p>Apenas o <code>EnvironmentAgent</code> chama o TraCI. Veículos e <code>DisruptionAgent</code> comunicam por mensagens XMPP.</p></div>
+      <div class="card feature"><h3><span class="tag t-green">ALTA</span> Handshake Assíncrono</h3><p><code>ready_event</code> substituiu o <code>sleep(5.0)</code> fixo em <code>main.py</code>, com verificação prévia do servidor XMPP.</p></div>
+      <div class="card feature"><h3><span class="tag t-orange">SEG</span> Deteção de Acidentes</h3><p>Colisões, teleports e travagens bruscas (<code>accel &lt;= -4.0 m/s²</code>) registados em <code>safety_events.csv</code> e visíveis no mapa.</p></div>
+      <div class="card feature"><h3><span class="tag t-orange">SEG</span> GLOSA Suave</h3><p>Distância física de paragem <code>v²/(2a)</code> + <code>slowDown</code> progressivo para evitar travagens bruscas artificiais.</p></div>
+      <div class="card feature"><h3><span class="tag t-white">IA</span> Pipeline ML</h3><p><code>StandardScaler + SGDRegressor</code> multi-feature com <code>joblib</code> e cálculo de <strong>MAE/RMSE</strong> em streaming.</p></div>
+      <div class="card feature"><h3><span class="tag t-green">NOVO</span> Onda Verde &amp; Aging</h3><p>Alerta proativo <code>forward_alert</code> para ambulâncias e bónus anti-starvation após <code>AGING_BOOST_AFTER_S</code>.</p></div>
     </div>
   </section>
 </div>
@@ -276,10 +319,10 @@ document.querySelectorAll('.tab').forEach(btn => {
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    drawLiveCharts();
   };
 });
 
-// Replay logic
 const NODES = {
   n00:[0,300,0], n01:[100,300,1], n02:[200,300,1], n03:[300,300,0],
   n10:[0,200,1], n11:[100,200,1], n12:[200,200,1], n13:[300,200,1],
@@ -287,62 +330,157 @@ const NODES = {
   n30:[0,0,0],   n31:[100,0,1],   n32:[200,0,1],   n33:[300,0,0],
 };
 const TLS_ORDER = ['n01','n02','n10','n11','n12','n13','n20','n21','n22','n23','n31','n32'];
+
 const canvas = document.getElementById('gridCanvas');
 const ctx = canvas.getContext('2d');
 const slider = document.getElementById('stepSlider');
 const playBtn = document.getElementById('playBtn');
 const speedSel = document.getElementById('speedSel');
+const stepBadge = document.getElementById('stepBadge');
 const eventsList = document.getElementById('eventsList');
+const safetyList = document.getElementById('safetyList');
 const tlsBody = document.getElementById('tlsBody');
 
 let TRACE = [];
+let SERIES = { active: [], speed: [], halting: [], co2: [] };
 let switchEvents = [];
 let idx = 0, playing = true, timer = null;
 
 function tagClass(r) {
-  if (!r) return 't-indigo';
-  if (r.includes('EMERGENCY')) return 't-emerg';
-  if (r.includes('BUS')) return 't-bus';
-  if (r.includes('HOLD')) return 't-ok';
-  return 't-indigo';
+  if (!r) return 't-white';
+  if (r.includes('EMERGENCY')) return 't-red';
+  if (r.includes('BUS')) return 't-orange';
+  if (r.includes('HOLD')) return 't-green';
+  return 't-white';
+}
+
+function charColor(ch) {
+  if (ch === 'G' || ch === 'g') return '#22c55e';
+  if (ch === 'y' || ch === 'Y') return '#eab308';
+  return '#ef4444';
+}
+
+// Extrai o estado dos 4 acessos (N, E, S, W) a partir da string de 12 links do SUMO
+function splitFourSignals(stateStr) {
+  const s = stateStr || 'rrrrrrrrrrrr';
+  if (s.length >= 12) {
+    return {
+      N: s.slice(0, 3),
+      E: s.slice(3, 6),
+      S: s.slice(6, 9),
+      W: s.slice(9, 12),
+    };
+  }
+  const chunk = Math.max(1, Math.floor(s.length / 4));
+  return {
+    N: s.slice(0, chunk),
+    E: s.slice(chunk, chunk * 2),
+    S: s.slice(chunk * 2, chunk * 3),
+    W: s.slice(chunk * 3),
+  };
+}
+
+function dominantChar(seg) {
+  if (!seg) return 'r';
+  if (seg.includes('y') || seg.includes('Y')) return 'y';
+  if (seg.includes('G') || seg.includes('g')) return 'G';
+  return 'r';
 }
 
 function toPx(x, y) {
-  const pad = 34;
+  const pad = 32;
   const scale = (canvas.width - pad * 2) / 500;
   return [pad + (x + 100) * scale, canvas.height - (pad + (y + 100) * scale)];
 }
 
-function phaseColor(s) {
-  if (!s) return '#64748b';
-  if (s.includes('y') || s.includes('Y')) return '#eab308';
-  return (s.match(/[gG]/g) || []).length >= (s.match(/r/g) || []).length ? '#22c55e' : '#ef4444';
-}
-
-function drawRoad(x1, y1, x2, y2, ext) {
+function drawRoad(x1, y1, x2, y2, isExt) {
   const [px1, py1] = toPx(x1, y1);
   const [px2, py2] = toPx(x2, y2);
-  ctx.strokeStyle = ext ? '#141d2e' : '#1e293b';
-  ctx.lineWidth = ext ? 18 : 22;
+  const w = isExt ? 24 : 26;
+
+  // Passeio/borda escura
+  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = w + 4;
+  ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(px2, py2); ctx.stroke();
-  ctx.strokeStyle = ext ? '#334155' : '#475569';
+
+  // Asfalto
+  ctx.strokeStyle = '#2d2d2d';
+  ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(px2, py2); ctx.stroke();
+
+  // Linha divisória central (tracejada branca estilo SUMO)
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
   ctx.lineWidth = 1.2;
-  ctx.setLineDash([6, 6]);
+  ctx.setLineDash([7, 7]);
   ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(px2, py2); ctx.stroke();
   ctx.setLineDash([]);
+}
+
+// Desenha os 4 sinais individuais (N, E, S, W) com 3 mini-lâmpadas (dir/frente/esq)
+function drawFourSignals(px, py, stateStr) {
+  const sig = splitFourSignals(stateStr);
+  const box = 16; // distância do centro do cruzamento até à barra de sinal
+  const barLen = 18;
+  const segLen = barLen / 3;
+  const thick = 5;
+
+  // Fundo escuro do cruzamento
+  ctx.fillStyle = '#262626';
+  ctx.fillRect(px - 14, py - 14, 28, 28);
+
+  // Marca de centro subtil
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(px - 13, py - 13, 26, 26);
+
+  // Norte (topo): 3 segmentos horizontais
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = charColor(sig.N[i] || 'r');
+    ctx.fillRect(px - barLen / 2 + i * segLen, py - box - thick / 2, segLen - 1, thick);
+  }
+  // Sul (baixo)
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = charColor(sig.S[i] || 'r');
+    ctx.fillRect(px - barLen / 2 + i * segLen, py + box - thick / 2, segLen - 1, thick);
+  }
+  // Este (direita): 3 segmentos verticais
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = charColor(sig.E[i] || 'r');
+    ctx.fillRect(px + box - thick / 2, py - barLen / 2 + i * segLen, thick, segLen - 1);
+  }
+  // Oeste (esquerda)
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = charColor(sig.W[i] || 'r');
+    ctx.fillRect(px - box - thick / 2, py - barLen / 2 + i * segLen, thick, segLen - 1);
+  }
 }
 
 function drawFrame() {
   if (!TRACE.length) return;
   const frame = TRACE[idx];
   slider.value = idx;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  stepBadge.textContent = `S${frame.step}/${TRACE.length}`;
 
+  // Solo verde-escuro mate estilo SUMO-GUI (sem degradês)
+  ctx.fillStyle = '#1b241d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grelha técnica subtil
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= canvas.width; g += 50) {
+    ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, canvas.height); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(canvas.width, g); ctx.stroke();
+  }
+
+  // Estradas externas
   for (let i = 0; i < 4; i++) {
     const p = i * 100;
     drawRoad(p, 300, p, 400, true); drawRoad(p, 0, p, -100, true);
     drawRoad(0, p, -100, p, true); drawRoad(300, p, 400, p, true);
   }
+  // Estradas internas 4x4
   for (let i = 0; i < 4; i++) {
     drawRoad(0, i * 100, 300, i * 100, false);
     drawRoad(i * 100, 0, i * 100, 300, false);
@@ -352,48 +490,62 @@ function drawFrame() {
   (frame.cmds || []).forEach(c => { cmdMap[c.tls] = c; });
   let totalHalt = 0;
 
+  // Nós e 4 sinais individuais por cruzamento
   for (const [id, [nx, ny, isTls]] of Object.entries(NODES)) {
     const [px, py] = toPx(nx, ny);
     if (!isTls) {
-      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#262626';
+      ctx.fillRect(px - 12, py - 12, 24, 24);
+      ctx.fillStyle = '#a3a3a3';
+      ctx.font = 'bold 8.5px ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(id, px, py);
       continue;
     }
-    const info = frame.tls[id] || { s: 'r', p: 0, h: 0 };
+    const info = frame.tls[id] || { s: 'rrrrrrrrrrrr', p: 0, h: 0 };
     totalHalt += info.h || 0;
-    const col = phaseColor(info.s);
-    const cmd = cmdMap[id];
-    if (cmd && (cmd.r || '').includes('EMERGENCY')) {
-      ctx.strokeStyle = 'rgba(239,68,68,.9)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2); ctx.stroke();
-    } else if (cmd && cmd.act === 'set_phase') {
-      ctx.strokeStyle = '#a5b4fc'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(px, py, 19, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    drawFourSignals(px, py, info.s);
+
+    // ID discreto no centro
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 8.5px ui-monospace, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(id, px, py);
   }
 
+  // Veículos estilo SUMO-GUI
   for (const [vid, t, vx, vy, angle, speed] of (frame.veh || [])) {
     const [px, py] = toPx(vx, vy);
-    ctx.save(); ctx.translate(px, py); ctx.rotate((angle - 90) * Math.PI / 180);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate((angle - 90) * Math.PI / 180);
+
     if (t === 2) {
-      ctx.strokeStyle = 'rgba(239,68,68,.85)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, 9 + (idx % 2) * 3, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ef4444'; ctx.fillRect(-7, -4, 14, 8);
-      ctx.fillStyle = '#fff'; ctx.fillRect(-1.5, -3, 3, 6); ctx.fillRect(-3, -1.5, 6, 3);
+      // Ambulância: vermelho + cruz branca + anel pulsante
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, 10 + (idx % 2) * 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-8, -4.5, 16, 9);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 0.8; ctx.strokeRect(-8, -4.5, 16, 9);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-1.5, -3.5, 3, 7);
+      ctx.fillRect(-3.5, -1.5, 7, 3);
     } else if (t === 1) {
-      ctx.fillStyle = '#22d3ee'; ctx.fillRect(-9, -4, 18, 8);
+      // Autocarro: branco com para-brisas escuro e faixa verde
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-10, -4.5, 20, 9);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 0.9; ctx.strokeRect(-10, -4.5, 20, 9);
+      ctx.fillStyle = '#22c55e'; ctx.fillRect(-4, -3.5, 8, 7);
+      ctx.fillStyle = '#111'; ctx.fillRect(6, -3.5, 2.5, 7);
     } else {
-      ctx.fillStyle = '#f59e0b'; ctx.fillRect(-5.5, -3, 11, 6);
+      // Carro: laranja com para-brisas preto
+      ctx.fillStyle = '#f97316'; ctx.fillRect(-6, -3.5, 12, 7);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 0.8; ctx.strokeRect(-6, -3.5, 12, 7);
+      ctx.fillStyle = '#111'; ctx.fillRect(1.5, -2.5, 2.5, 5);
     }
     ctx.restore();
   }
 
-  // Desenhar alertas de segurança (colisões e travagens bruscas) no canvas
-  const curSafety = frame.safety_events || [];
-  for (const ev of curSafety) {
+  // Alertas de segurança no canvas
+  for (const ev of (frame.safety_events || [])) {
     if (typeof ev.x !== 'number' || typeof ev.y !== 'number') continue;
     const [sx, sy] = toPx(ev.x, ev.y);
     if (ev.type === 'collision') {
@@ -402,37 +554,35 @@ function drawFrame() {
       ctx.beginPath(); ctx.moveTo(sx - 6, sy - 6); ctx.lineTo(sx + 6, sy + 6);
       ctx.moveTo(sx + 6, sy - 6); ctx.lineTo(sx - 6, sy + 6); ctx.stroke();
     } else if (ev.type === 'harsh_brake') {
-      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(sx, sy, 11, 0, Math.PI * 2); ctx.stroke();
     }
   }
 
   let totalCols = 0, totalBrakes = 0;
   const allSafety = [];
-  TRACE.forEach((f, i) => {
-    (f.safety_events || []).forEach(ev => {
-      if (ev.type === 'collision') totalCols++;
-      if (ev.type === 'harsh_brake') totalBrakes++;
-      allSafety.push({ i, step: f.step, ...ev });
-    });
-  });
+  TRACE.forEach((f, i) => (f.safety_events || []).forEach(ev => {
+    if (ev.type === 'collision') totalCols++;
+    if (ev.type === 'harsh_brake') totalBrakes++;
+    allSafety.push({ i, step: f.step, ...ev });
+  }));
 
-  document.getElementById('kpiStep').textContent = `${frame.step} / ${TRACE.length}`;
+  // KPIs
   document.getElementById('kpiVeh').textContent = frame.active ?? (frame.veh || []).length;
+  document.getElementById('kpiSpeed').textContent = `${(SERIES.speed[idx] || 0).toFixed(1)} m/s`;
   document.getElementById('kpiHalt').textContent = `${totalHalt} / ${totalBrakes}`;
   const colEl = document.getElementById('kpiCol');
   const colHint = document.getElementById('kpiColHint');
   colEl.textContent = String(totalCols);
-  colEl.style.color = totalCols === 0 ? 'var(--green)' : 'var(--red)';
-  colHint.textContent = totalCols === 0 ? '0 acidentes · seguro' : `${totalCols} colisão(ões) detetada(s)`;
+  colEl.className = 'value ' + (totalCols === 0 ? 'green' : 'red');
+  colHint.textContent = totalCols === 0 ? '0 acidentes · seguro' : `${totalCols} colisão(ões)`;
 
-  const safetyList = document.getElementById('safetyList');
   if (!allSafety.length) {
-    safetyList.innerHTML = `<div class="event" style="cursor:default;"><span style="color:#86efac">✓ Sem colisões nem travagens bruscas nesta corrida.</span><span class="tag t-ok">OK</span></div>`;
+    safetyList.innerHTML = `<div class="event" style="cursor:default;"><span style="color:#22c55e">Sem colisões nem travagens bruscas.</span><span class="tag t-green">OK</span></div>`;
   } else {
     safetyList.innerHTML = allSafety.slice(0, 40).map(ev => {
-      const cls = ev.type === 'collision' ? 't-emerg' : 't-bus';
-      const lbl = ev.type === 'collision' ? `COLISÃO ${ev.veh}↔${ev.other}` : `TRAVAGEM ${ev.veh} (${ev.val} m/s²)`;
+      const cls = ev.type === 'collision' ? 't-red' : 't-orange';
+      const lbl = ev.type === 'collision' ? `COLISÃO ${ev.veh}↔${ev.other}` : `TRAVAGEM ${ev.veh} (${ev.val})`;
       return `<div class="event ${ev.i === idx ? 'active' : ''}" onclick="window._jump(${ev.i})">
         <span><strong>S${ev.step}</strong> · ${lbl}</span>
         <span class="tag ${cls}">${ev.type}</span>
@@ -441,10 +591,22 @@ function drawFrame() {
   }
 
   tlsBody.innerHTML = TLS_ORDER.map(id => {
-    const t = frame.tls[id] || { p: 0, s: 'r', h: 0 };
+    const t = frame.tls[id] || { p: 0, s: 'rrrrrrrrrrrr', h: 0 };
+    const sig = splitFourSignals(t.s);
+    const chip = (lbl, seg) => {
+      const dc = dominantChar(seg);
+      const cls = dc === 'G' ? 's-g' : (dc === 'y' ? 's-y' : 's-r');
+      return `<span class="sig-chip ${cls}">${lbl}</span>`;
+    };
     const c = cmdMap[id];
-    const dec = c ? `<span class="tag ${tagClass(c.r)}">${c.r}</span>` : '<span style="color:var(--muted)">—</span>';
-    return `<tr><td><strong>${id}</strong></td><td>${t.p ?? 0}</td><td><code>${t.s || ''}</code></td><td>${t.h ?? 0}</td><td>${dec}</td></tr>`;
+    const dec = c ? `<span class="tag ${tagClass(c.r)}">${c.r}</span>` : '<span style="color:#737373">—</span>';
+    return `<tr>
+      <td><strong>${id}</strong></td>
+      <td>${t.p ?? 0}</td>
+      <td><span class="sig-dots">${chip('N',sig.N)}${chip('E',sig.E)}${chip('S',sig.S)}${chip('W',sig.W)}</span></td>
+      <td>${t.h ?? 0}</td>
+      <td>${dec}</td>
+    </tr>`;
   }).join('');
 
   eventsList.innerHTML = switchEvents.map(ev =>
@@ -453,8 +615,79 @@ function drawFrame() {
       <span class="tag ${tagClass(ev.r)}">${ev.r}</span>
     </div>`
   ).join('');
+
+  drawLiveCharts();
 }
 window._jump = i => { idx = i; drawFrame(); };
+
+function drawLineChart(svgId, values, upto, color, maxOverride) {
+  const svg = document.getElementById(svgId);
+  if (!svg || !values.length) return;
+  const w = 520, h = 210, padL = 44, padR = 14, padT = 16, padB = 26;
+  const cw = w - padL - padR, ch = h - padT - padB;
+  const slice = values.slice(0, upto + 1);
+  const maxV = maxOverride || Math.max(...values, 1) * 1.1;
+
+  let out = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (ch / 4) * i;
+    const lbl = (maxV * (1 - i / 4)).toFixed(maxV > 50 ? 0 : 1);
+    out += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#262626" />`;
+    out += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#a3a3a3">${lbl}</text>`;
+  }
+
+  if (slice.length > 1) {
+    const pts = slice.map((v, i) => {
+      const x = padL + (i / Math.max(1, values.length - 1)) * cw;
+      const y = padT + ch - (Math.min(v, maxV) / maxV) * ch;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const lastX = padL + (upto / Math.max(1, values.length - 1)) * cw;
+    const lastY = padT + ch - (Math.min(slice[slice.length - 1], maxV) / maxV) * ch;
+    out += `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${pts.join(' ')}" />`;
+    out += `<circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="4" fill="${color}" stroke="#000" stroke-width="1.2" />`;
+    out += `<line x1="${lastX.toFixed(1)}" y1="${padT}" x2="${lastX.toFixed(1)}" y2="${padT + ch}" stroke="${color}" stroke-dasharray="3,3" opacity="0.4" />`;
+  }
+  out += `<text x="${w - padR}" y="${h - 8}" text-anchor="end" font-size="10" fill="#a3a3a3">Step ${upto + 1}/${values.length}</text>`;
+  svg.innerHTML = out;
+}
+
+function drawLiveCharts() {
+  if (!TRACE.length) return;
+  drawLineChart('liveActiveChart', SERIES.active, idx, '#f97316');
+  drawLineChart('liveSpeedChart', SERIES.speed, idx, '#22c55e', 15);
+  drawLineChart('liveHaltingChart', SERIES.halting, idx, '#ffffff');
+  drawLineChart('liveCo2Chart', SERIES.co2, idx, '#22c55e');
+
+  document.getElementById('valActive').textContent = SERIES.active[idx] ?? 0;
+  document.getElementById('valSpeed').textContent = `${(SERIES.speed[idx] ?? 0).toFixed(2)} m/s`;
+  document.getElementById('valHalting').textContent = SERIES.halting[idx] ?? 0;
+  document.getElementById('valCo2').textContent = `${(SERIES.co2[idx] ?? 0).toFixed(0)} g`;
+}
+
+function renderBarChart(svgId, runs, key, color, unit) {
+  const svg = document.getElementById(svgId);
+  if (!runs.length) { svg.innerHTML = ''; return; }
+  const maxVal = Math.max(...runs.map(r => r[key]), 0.1);
+  const w = 520, h = 210, padL = 44, padB = 34, padT = 18, padR = 16;
+  const cw = w - padL - padR, ch = h - padT - padB;
+  const barW = Math.min(54, (cw / runs.length) * 0.6);
+  let out = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (ch / 4) * i;
+    out += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#262626" />`;
+    out += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#a3a3a3">${(maxVal * (1 - i / 4)).toFixed(1)}</text>`;
+  }
+  runs.forEach((r, i) => {
+    const x = padL + (cw / runs.length) * i + (cw / runs.length - barW) / 2;
+    const bh = (r[key] / maxVal) * ch;
+    const y = padT + ch - bh;
+    out += `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="3" fill="${color}"><title>${r.label}: ${r[key]} ${unit}</title></rect>`;
+    out += `<text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="10" fill="#ffffff">${r[key]}</text>`;
+    out += `<text x="${x + barW / 2}" y="${h - 14}" text-anchor="middle" font-size="10" fill="#a3a3a3">#${r.id}</text>`;
+  });
+  svg.innerHTML = out;
+}
 
 function startLoop() {
   if (timer) clearInterval(timer);
@@ -467,55 +700,50 @@ function startLoop() {
 
 playBtn.onclick = () => {
   playing = !playing;
-  playBtn.textContent = playing ? '⏸ Pausar' : '▶ Reproduzir';
+  playBtn.textContent = playing ? 'Pausar' : 'Reproduzir';
   if (playing) startLoop(); else if (timer) clearInterval(timer);
 };
 slider.oninput = () => { idx = Number(slider.value); drawFrame(); };
 speedSel.onchange = () => { if (playing) startLoop(); };
 
-function renderBarChart(svgId, runs, key, color, unit) {
-  const svg = document.getElementById(svgId);
-  if (!runs.length) { svg.innerHTML = ''; return; }
-  const maxVal = Math.max(...runs.map(r => r[key]), 0.1);
-  const w = 500, h = 190, padL = 42, padB = 34, padT = 18, padR = 16;
-  const chartW = w - padL - padR, chartH = h - padT - padB;
-  const barW = Math.min(54, (chartW / runs.length) * 0.65);
-  let out = '';
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + (chartH / 4) * i;
-    const val = (maxVal * (1 - i / 4)).toFixed(1);
-    out += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(148,163,184,0.15)" />`;
-    out += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#94a3b8">${val}</text>`;
-  }
-  runs.forEach((r, i) => {
-    const x = padL + (chartW / runs.length) * i + (chartW / runs.length - barW) / 2;
-    const bh = (r[key] / maxVal) * chartH;
-    const y = padT + chartH - bh;
-    out += `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="6" fill="${color}" opacity="0.88">
-      <title>${r.label}: ${r[key]} ${unit}</title></rect>`;
-    out += `<text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="10" fill="#e2e8f0">${r[key]}</text>`;
-    out += `<text x="${x + barW / 2}" y="${h - 14}" text-anchor="middle" font-size="10" fill="#94a3b8">#${r.id}</text>`;
-  });
-  svg.innerHTML = out;
-}
-
-// Fetch live data from container API
 Promise.all([
   fetch('/api/trace').then(r => r.json()),
   fetch('/api/overview').then(r => r.json()),
 ]).then(([traceRes, overRes]) => {
   TRACE = traceRes.frames || [];
   slider.max = Math.max(0, TRACE.length - 1);
+
+  // Pré-computar séries em tempo real para a aba "Gráficos"
+  let cumCo2 = 0;
+  SERIES = { active: [], speed: [], halting: [], co2: [] };
   switchEvents = [];
-  TRACE.forEach((f, i) => (f.cmds || []).filter(c => c.act === 'set_phase').forEach(c => {
-    switchEvents.push({ i, step: f.step, ...c });
-  }));
+  TRACE.forEach((f, i) => {
+    const vehs = f.veh || [];
+    const avgSp = typeof f.avg_speed === 'number'
+      ? f.avg_speed
+      : (vehs.length ? vehs.reduce((a, v) => a + (v[5] || 0), 0) / vehs.length : 0);
+    const halt = typeof f.halting === 'number'
+      ? f.halting
+      : Object.values(f.tls || {}).reduce((a, t) => a + (t.h || 0), 0);
+    const stepCo2 = typeof f.co2 === 'number'
+      ? f.co2 / 1000
+      : vehs.reduce((a, v) => a + ((v[5] || 0) < 0.3 ? 1.8 : 2.6), 0);
+    cumCo2 += stepCo2;
+    SERIES.active.push(f.active ?? vehs.length);
+    SERIES.speed.push(Number(avgSp.toFixed(2)));
+    SERIES.halting.push(halt);
+    SERIES.co2.push(Number(cumCo2.toFixed(1)));
+    (f.cmds || []).filter(c => c.act === 'set_phase').forEach(c => {
+      switchEvents.push({ i, step: f.step, ...c });
+    });
+  });
+
   drawFrame();
   startLoop();
 
   const runs = overRes.runs || [];
-  renderBarChart('speedChart', runs, 'avg_speed_m_s', '#22d3ee', 'm/s');
-  renderBarChart('co2Chart', runs, 'total_co2_kg', '#6366f1', 'kg');
+  renderBarChart('speedChart', runs, 'avg_speed_m_s', '#22c55e', 'm/s');
+  renderBarChart('co2Chart', runs, 'total_co2_kg', '#f97316', 'kg');
   document.getElementById('runsBody').innerHTML = runs.map(r => `
     <tr>
       <td><strong>${r.label}</strong></td>
