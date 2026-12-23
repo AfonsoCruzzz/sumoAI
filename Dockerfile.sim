@@ -1,0 +1,23 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Dependências Python + eclipse-sumo + traci + pyjabber (incluído no spade)
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY config.py main.py sumo_utils.py traffic_generator.py train_model.py ./
+COPY agents/ ./agents/
+COPY environment/ ./environment/
+COPY sumo_files/ ./sumo_files/
+COPY dados/ ./dados/
+COPY docker-entrypoint-sim.sh ./
+RUN chmod +x docker-entrypoint-sim.sh
+
+ENV XMPP_DOMAIN=localhost
+ENV XMPP_PORT=5222
+ENV SUMO_BINARY=sumo
+ENV OUTPUT_DIR=/app/outputs
+ENV PYTHONUNBUFFERED=1
+
+CMD ["./docker-entrypoint-sim.sh"]

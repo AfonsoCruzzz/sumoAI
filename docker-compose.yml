@@ -1,10 +1,33 @@
 services:
+  simulation:
+    build:
+      context: .
+      dockerfile: Dockerfile.sim
+    container_name: sumoai-simulation
+    environment:
+      - SUMO_BINARY=sumo
+      - SCENARIO=3
+      - SIM_MAX_STEPS=500
+      - STEP_SLEEP=0.2
+      - OUTPUT_DIR=/app/outputs
+      - SIM_TRACE_FILE=/app/outputs/sim_trace.jsonl
+    volumes:
+      - ./outputs:/app/outputs
+    restart: unless-stopped
+
   dashboard:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: sumoai-dashboard
     ports:
       - "8080:8080"
+    environment:
+      - PORT=8080
+      - OUTPUT_DIR=/app/outputs
     volumes:
       - ./dados:/app/dados:ro
-      - ./outputs:/app/outputs:ro
+      - ./outputs:/app/outputs
+    depends_on:
+      - simulation
     restart: unless-stopped
